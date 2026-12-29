@@ -13,8 +13,11 @@ import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -29,43 +32,66 @@ public final class App {
     }
 
     public static void main(String[] args) throws IOException {
-        Config config = Config.fromEnvironment(System.getenv());
-        OutputStore store = new OutputStore(config.outputDir());
-        WorkerClient worker = WorkerClient.create(config.ubl2ciiDir(), Duration.ofSeconds(config.timeoutSeconds()));
-        ConversionService service = new ConversionService(worker, store);
-
-        Javalin server = create(config, store, service).start(config.port());
-        InputWatcher watcher = null;
-        if (Files.isDirectory(config.inputDir())) {
-            watcher = new InputWatcher(config.inputDir(), service, config.maxUploadBytes());
-            watcher.start();
+        Config config;
+        try {
+            config = Config.fromEnvironment(System.getenv());
+            Tenant.prepareFolders(config);
+        } catch (IllegalArgumentException e) {
+            LOG.error("Start nicht möglich: {}", e.getMessage());
+            System.exit(1);
+            return;
         }
-        LOG.info("Bereit auf Port {}. Ausgabeordner: {}. Eingangsordner: {}", config.port(), config.outputDir(),
-                watcher == null ? "nicht eingebunden" : config.inputDir());
+        Language.use(config.language());
+        WorkerClient worker = WorkerClient.create(config.ubl2ciiDir(), Duration.ofSeconds(config.timeoutSeconds()));
+        List<Tenant> tenants = Tenant.create(config, worker);
 
-        InputWatcher active = watcher;
+        Javalin server = create(config, tenants).start(config.port());
+        List<InputWatcher> watchers = new ArrayList<>();
+        if (Files.isDirectory(config.inputDir())) {
+            for (Tenant tenant : tenants) {
+                InputWatcher watcher = new InputWatcher(tenant.inputDir(), tenant.service(), config.maxUploadBytes());
+                watcher.start();
+                watchers.add(watcher);
+            }
+        }
+        LOG.info("Bereit auf Port {}. Ausgabeordner: {}. Eingangsordner: {}. Firmen: {}", config.port(), config.outputDir(),
+                watchers.isEmpty() ? "nicht eingebunden" : config.inputDir(),
+                config.tenants().isEmpty() ? "keine Aufteilung" : String.join(", ", config.tenants()));
+
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             server.stop();
-            if (active != null) {
-                active.close();
-            }
+            InputWatcher.closeAll(watchers);
             worker.close();
         }));
     }
 
-    static Javalin create(Config config, OutputStore store, ConversionService service) {
+    static Javalin create(Config config, List<Tenant> tenants) throws IOException {
+        Map<Tenant, String> pages = new LinkedHashMap<>();
+        for (Tenant tenant : tenants) {
+            pages.put(tenant, Page.converter(tenant));
+        }
+        String selection = config.tenants().isEmpty() ? null : Page.selection(tenants);
         Uploads uploads = new Uploads(config.maxUploadBytes());
         return Javalin.create(javalin -> {
             javalin.startup.showJavalinBanner = false;
             javalin.http.maxRequestSize = config.maxUploadBytes();
+            javalin.router.caseInsensitiveRoutes = true;
             javalin.staticFiles.add("/public", Location.CLASSPATH);
 
             javalin.routes.before(App::securityHeaders);
-            javalin.routes.get("/health", ctx -> health(ctx, store));
-            javalin.routes.get("/api/info", ctx -> ctx.json(Map.of(
-                    "outputDir", config.outputDir().toString(), "maxUploadMb", config.maxUploadMb())));
-            javalin.routes.post("/api/convert", ctx -> convert(ctx, uploads, service));
-            javalin.routes.get("/api/documents/{id}/pdf", ctx -> pdf(ctx, store));
+            javalin.routes.get("/health", ctx -> health(ctx, tenants));
+            if (selection != null) {
+                javalin.routes.get("/", ctx -> ctx.html(selection));
+            }
+            // Feste Adressen statt {firma}: Ein Platzhalter würde auch style.css und app.js abfangen
+            pages.forEach((tenant, page) -> {
+                String path = tenant.path();
+                javalin.routes.get(path + "/", ctx -> page(ctx, tenant, page));
+                javalin.routes.get(path + "/api/info", ctx -> ctx.json(Map.of(
+                        "outputDir", tenant.outputDir().toString(), "maxUploadMb", config.maxUploadMb())));
+                javalin.routes.post(path + "/api/convert", ctx -> convert(ctx, uploads, tenant.service()));
+                javalin.routes.get(path + "/api/documents/{id}/pdf", ctx -> pdf(ctx, tenant.store()));
+            });
         });
     }
 
@@ -74,7 +100,7 @@ public final class App {
         ctx.header("Referrer-Policy", "no-referrer");
         ctx.header("X-Frame-Options", "SAMEORIGIN");
         ctx.header("Cross-Origin-Resource-Policy", "same-origin");
-        if (ctx.path().startsWith("/api/")) {
+        if (ctx.path().toLowerCase(Locale.ROOT).contains("/api/")) {
             ctx.header("Cache-Control", "no-store");
         } else {
             ctx.header("Content-Security-Policy", CSP);
@@ -82,10 +108,19 @@ public final class App {
         }
     }
 
-    private static void health(Context ctx, OutputStore store) {
-        boolean writable = store.isWritable();
+    private static void page(Context ctx, Tenant tenant, String page) {
+        if (ctx.path().endsWith("/")) {
+            ctx.html(page);
+        } else {
+            // Ohne Schrägstrich am Ende gingen die relativen Adressen der Seite an der Firma vorbei
+            ctx.redirect(tenant.link() + "/");
+        }
+    }
+
+    private static void health(Context ctx, List<Tenant> tenants) {
+        boolean writable = tenants.stream().allMatch(tenant -> tenant.store().isWritable());
         ctx.status(writable ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE)
-                .json(Map.of("status", writable ? "ok" : "Ausgabeordner nicht beschreibbar"));
+                .json(Map.of("status", writable ? "ok" : Text.OUTPUT_NOT_WRITABLE.get()));
     }
 
     /**
@@ -95,14 +130,14 @@ public final class App {
     private static void convert(Context ctx, Uploads uploads, ConversionService service) throws IOException {
         String header = ctx.header("X-Filename");
         if (header == null || header.isBlank()) {
-            error(ctx, HttpStatus.BAD_REQUEST, "Der Header X-Filename fehlt.");
+            error(ctx, HttpStatus.BAD_REQUEST, Text.HEADER_MISSING.get());
             return;
         }
         String fileName;
         try {
             fileName = URLDecoder.decode(header, StandardCharsets.UTF_8);
         } catch (IllegalArgumentException e) {
-            error(ctx, HttpStatus.BAD_REQUEST, "Der Header X-Filename ist nicht gültig kodiert.");
+            error(ctx, HttpStatus.BAD_REQUEST, Text.HEADER_INVALID.get());
             return;
         }
         try (Uploads.Slot slot = uploads.acquire()) {
@@ -117,16 +152,16 @@ public final class App {
     }
 
     private static void pdf(Context ctx, OutputStore store) throws IOException {
-        Optional<Path> file = store.find(ctx.pathParam("id"));
-        if (file.isEmpty()) {
-            error(ctx, HttpStatus.NOT_FOUND, "Das PDF ist nicht mehr vorhanden.");
+        Optional<OutputStore.Pdf> pdf = store.find(ctx.pathParam("id"));
+        if (pdf.isEmpty()) {
+            error(ctx, HttpStatus.NOT_FOUND, Text.PDF_GONE.get());
             return;
         }
-        String name = URLEncoder.encode(file.get().getFileName().toString(), StandardCharsets.UTF_8).replace("+", "%20");
+        String name = URLEncoder.encode(pdf.get().fileName(), StandardCharsets.UTF_8).replace("+", "%20");
         String disposition = ctx.queryParam("download") == null ? "inline" : "attachment";
         ctx.header("Content-Disposition", disposition + "; filename*=UTF-8''" + name)
                 .contentType(ContentType.APPLICATION_PDF)
-                .result(Files.newInputStream(file.get()));
+                .result(pdf.get().content());
     }
 
     private static void error(Context ctx, HttpStatus status, String message) {

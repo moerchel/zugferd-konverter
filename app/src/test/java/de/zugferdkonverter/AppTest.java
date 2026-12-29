@@ -11,10 +11,12 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AppTest {
@@ -26,9 +28,8 @@ class AppTest {
 
     @BeforeAll
     static void start() throws Exception {
-        Config config = new Config(output, output, 0, 1, 60, output);
-        OutputStore store = new OutputStore(output);
-        server = App.create(config, store, new ConversionService(new InvoiceConverter(TestSupport.BRIDGE), store)).start("127.0.0.1", 0);
+        Config config = new Config(output, output, 0, 1, 60, output, List.of(), Language.DE);
+        server = App.create(config, Tenant.create(config, new InvoiceConverter(TestSupport.BRIDGE))).start("127.0.0.1", 0);
     }
 
     @AfterAll
@@ -67,6 +68,10 @@ class AppTest {
         HttpResponse<String> page = get("/");
         assertEquals(200, page.statusCode());
         assertTrue(page.headers().firstValue("Content-Security-Policy").orElse("").contains("default-src 'none'"));
+        assertTrue(page.body().contains("<title>ZUGFeRD-Konverter</title>"), page.body());
+        assertTrue(page.body().contains("href=\"style.css\"") && page.body().contains("id=\"drop\""), page.body());
+        assertFalse(page.body().contains("{{"), page.body());
+        assertEquals(200, get("/style.css").statusCode());
         assertEquals(200, get("/health").statusCode());
     }
 

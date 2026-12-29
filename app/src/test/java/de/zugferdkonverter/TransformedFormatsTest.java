@@ -25,8 +25,8 @@ class TransformedFormatsTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        store = new OutputStore(output);
-        service = new ConversionService(new InvoiceConverter(TestSupport.BRIDGE), store);
+        store = new OutputStore(output, 1_000_000);
+        service = new ConversionService(new InvoiceConverter(TestSupport.BRIDGE), store, "");
     }
 
     @ParameterizedTest
@@ -76,7 +76,7 @@ class TransformedFormatsTest {
     }
 
     private byte[] pdf(ConversionService.Result result) throws Exception {
-        return Files.readAllBytes(store.find(result.id()).orElseThrow());
+        return store.find(result.id()).orElseThrow().content().readAllBytes();
     }
 
     private static void assertSame(Document a, String pathA, Document b, String pathB) throws Exception {

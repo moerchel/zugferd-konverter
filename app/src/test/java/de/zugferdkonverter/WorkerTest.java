@@ -17,14 +17,16 @@ class WorkerTest {
     @Test
     void convertsInOwnProcess() throws Exception {
         List<String> command = List.of("-Xmx512m", "-XX:TieredStopAtLevel=1", Worker.class.getName(),
-                Path.of(System.getProperty("ubl2cii.dir")).toAbsolutePath().toString());
+                Path.of(System.getProperty("ubl2cii.dir")).toAbsolutePath().toString(), "en");
         try (WorkerClient client = new WorkerClient(command, Duration.ofSeconds(60))) {
             Converter.Converted result = client.convert(TestSupport.sample("xrechnung-ubl.xml"));
             assertEquals("UBL", result.convertedFrom());
             assertEquals(List.of(), result.messages().stream().filter(ValidationMessage::error).toList());
             assertTrue(TestSupport.attachments(result.pdf()).containsKey("xrechnung.xml"));
 
-            assertThrows(InvoiceException.class, () -> client.convert("kein xml".getBytes(StandardCharsets.UTF_8)));
+            // Hier gilt Deutsch, die Meldung kommt aber aus dem Arbeitsprozess
+            InvoiceException e = assertThrows(InvoiceException.class, () -> client.convert("kein xml".getBytes(StandardCharsets.UTF_8)));
+            assertEquals("The file is not readable XML.", e.getMessage());
         }
     }
 

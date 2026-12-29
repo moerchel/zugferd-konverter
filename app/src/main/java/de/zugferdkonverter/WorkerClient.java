@@ -73,7 +73,7 @@ final class WorkerClient implements Converter, AutoCloseable {
 
     static WorkerClient create(Path ubl2ciiDir, Duration timeout) {
         return new WorkerClient(List.of("-XX:MaxRAMPercentage=55", Worker.class.getName(),
-                ubl2ciiDir.toAbsolutePath().toString()), timeout);
+                ubl2ciiDir.toAbsolutePath().toString(), Language.current().code()), timeout);
     }
 
     @Override
@@ -89,15 +89,15 @@ final class WorkerClient implements Converter, AutoCloseable {
             });
         } catch (IOException e) {
             if (closed) {
-                throw new TemporaryException("Der Konverter wird gerade beendet.", e);
+                throw new TemporaryException(Text.WORKER_STOPPING.get(), e);
             }
             restartQuietly();
             if (e instanceof TimeoutException) {
                 LOG.warn("Umwandlung nach {} s abgebrochen", timeout.toSeconds());
-                throw new InvoiceException("Die Umwandlung dauerte zu lange und wurde abgebrochen. Vermutlich ist die Rechnung zu umfangreich.", e);
+                throw new InvoiceException(Text.WORKER_TIMEOUT.get(), e);
             }
             LOG.warn("Arbeitsprozess ist abgebrochen: {}", e.toString());
-            throw new InvoiceException("Die Umwandlung ist abgebrochen. Vermutlich braucht die Rechnung zu viel Speicher.", e);
+            throw new InvoiceException(Text.WORKER_CRASHED.get(), e);
         } finally {
             lock.unlock();
         }
@@ -121,7 +121,7 @@ final class WorkerClient implements Converter, AutoCloseable {
             }
         } catch (IOException | InvoiceException e) {
             stop();
-            throw new TemporaryException("Der Konverter ist gerade nicht verfügbar. Bitte später erneut versuchen.", e);
+            throw new TemporaryException(Text.WORKER_UNAVAILABLE.get(), e);
         }
     }
 

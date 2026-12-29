@@ -30,6 +30,8 @@ ENV LC_ALL=C.UTF-8 \
     PORT=8080 \
     MAX_UPLOAD_MB=20 \
     TIMEOUT_SECONDS=120 \
+    APP_LANGUAGE=de \
+    TENANTS="" \
     TZ=Europe/Berlin
 
 USER 1000:1000

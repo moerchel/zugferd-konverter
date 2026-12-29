@@ -28,8 +28,8 @@ class ConversionServiceTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        store = new OutputStore(output);
-        service = new ConversionService(new InvoiceConverter(TestSupport.BRIDGE), store);
+        store = new OutputStore(output, 1_000_000);
+        service = new ConversionService(new InvoiceConverter(TestSupport.BRIDGE), store, "");
     }
 
     @ParameterizedTest
@@ -118,7 +118,7 @@ class ConversionServiceTest {
     }
 
     private byte[] pdf(ConversionService.Result result) throws Exception {
-        return Files.readAllBytes(store.find(result.id()).orElseThrow());
+        return store.find(result.id()).orElseThrow().content().readAllBytes();
     }
 
 }

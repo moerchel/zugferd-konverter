@@ -28,14 +28,12 @@ import java.util.stream.Stream;
  * <p>
  * Fragt regelmäßig ab, statt auf Dateisystem-Ereignisse zu warten: Die fehlen auf Netzlaufwerken oft.
  */
-final class InputWatcher implements AutoCloseable {
-
-    static final String DONE = "verarbeitet";
-    static final String FAILED = "fehler";
+final class InputWatcher {
 
     private static final Logger LOG = LoggerFactory.getLogger(InputWatcher.class);
     private static final int INTERVAL_SECONDS = 5;
     private static final Duration PAUSE = Duration.ofMinutes(1);
+    private static final Duration STOP_LIMIT = Duration.ofSeconds(8);
 
     private final Path directory;
     private final ConversionService service;
@@ -124,11 +122,11 @@ final class InputWatcher implements AutoCloseable {
         } catch (InvoiceException e) {
             error = e.getMessage();
         } catch (IOException e) {
-            error = "Die Datei ist nicht lesbar.";
+            error = Text.FILE_UNREADABLE.get();
             LOG.warn("Nicht lesbar: {}", file, e);
         }
         try {
-            Path target = Files.createDirectories(directory.resolve(error == null ? DONE : FAILED));
+            Path target = Files.createDirectories(directory.resolve((error == null ? Text.FOLDER_DONE : Text.FOLDER_FAILED).get()));
             Path moved = SafeFiles.moveToFreeName(file, target, SafeFiles.baseName(file.getFileName().toString()), ".xml");
             if (error != null) {
                 Files.writeString(moved.resolveSibling(moved.getFileName() + ".txt"), error + System.lineSeparator(),
@@ -146,7 +144,7 @@ final class InputWatcher implements AutoCloseable {
         try (InputStream in = Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS)) {
             byte[] data = in.readNBytes(maxBytes + 1);
             if (data.length > maxBytes) {
-                throw new InvoiceException("Die Datei ist zu groß.");
+                throw new InvoiceException(Text.FILE_TOO_LARGE.get());
             }
             return data;
         }
@@ -158,13 +156,18 @@ final class InputWatcher implements AutoCloseable {
                 && Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS);
     }
 
-    @Override
-    public void close() {
-        executor.shutdown();
+    /**
+     * Beendet alle gemeinsam und lässt laufende Umwandlungen zu Ende kommen. Die Wartezeit gilt für alle
+     * zusammen, weil Docker den Container nach 10 Sekunden abbricht.
+     */
+    static void closeAll(List<InputWatcher> watchers) {
+        watchers.forEach(watcher -> watcher.executor.shutdown());
+        long deadline = System.nanoTime() + STOP_LIMIT.toNanos();
         try {
-            // Laufende Umwandlung zu Ende bringen, bevor der Container stoppt
-            if (!executor.awaitTermination(8, TimeUnit.SECONDS)) {
-                executor.shutdownNow();
+            for (InputWatcher watcher : watchers) {
+                if (!watcher.executor.awaitTermination(deadline - System.nanoTime(), TimeUnit.NANOSECONDS)) {
+                    watcher.executor.shutdownNow();
+                }
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

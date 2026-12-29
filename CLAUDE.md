@@ -7,7 +7,9 @@ Webdienst in Java 21, der XML-Rechnungen in ZUGFeRD-PDFs umwandelt. Läuft als D
 - Nichts committen oder pushen ohne Freigabe.
 - **Keine echten Rechnungen ins Repo**, auch nicht als Testdaten. Testdateien nur aus Mustang, KoSIT-Testsuite oder en16931-ubl2cii. Lokale Laufzeitdaten gehören nach `data/` (ignoriert).
 - Keine Rechnungsinhalte protokollieren, nur Dateiname und Status.
-- Oberfläche, Meldungen und Doku auf Deutsch, Bezeichner im Code auf Englisch.
+- Doku, Kommentare und Protokoll auf Deutsch, Bezeichner im Code auf Englisch.
+- Texte für Benutzer immer auf Deutsch und Englisch: im Enum `Text`, nur im Browser erzeugte in `TEXTS` in `app.js`.
+- **Keine echten Firmennamen ins Repo.** Firmen kommen nur über die Umgebungsvariable `TENANTS`. In Doku, Tests und Bildern `firma-a` und `firma-b` verwenden.
 - Dieses Projekt liegt ausnahmsweise auf GitHub, nicht auf dem eigenen Gitea.
 
 ## Befehle
@@ -23,7 +25,7 @@ Testklassen laufen parallel in getrennten JVMs. Lokal starten: siehe README, Abs
 ## Aufbau
 
 - `ubl2cii-adapter/`: dünne Hülle um `en16931-ubl2cii`
-- `app/`: Server, Umwandlung, Webseite (`src/main/resources/public`, ohne Framework und Build-Schritt)
+- `app/`: Server, Umwandlung, Webseite (Vorlagen in `src/main/resources/pages`, Rest in `public`, ohne Framework und Build-Schritt)
 - `docker-compose.yml`: Stack für Portainer, deshalb ohne `build:` und ohne relative Pfade
 - `.github/smoke-test.sh`: startet das Image mit genau dieser Compose-Datei
 
@@ -44,4 +46,9 @@ Zwei Prozesse:
 - PDFs erst fertig schreiben, dann umbenennen. Andere Programme überwachen den Ausgabeordner oft.
 - Mustang lässt beim Anheben von ZUGFeRD 1.0 unerlaubte Angaben stehen, `removeZugferd1Leftovers` entfernt sie. EXTENDED bleibt trotzdem oft ungültig.
 - Der Header `X-Filename` bei `/api/convert` ist zugleich der Schutz gegen Uploads durch fremde Webseiten (CORS-Preflight). Nicht durch ein normales Formular ersetzen.
+- Ohne `TENANTS` und `APP_LANGUAGE` muss sich alles verhalten wie in v1.0.0. Intern gibt es dann genau einen `Tenant` ohne Namen.
+- Fehlende Ausgabeordner einer Firma nie selbst anlegen: Bei fehlendem Netzlaufwerk lägen die PDFs sonst unbemerkt lokal.
+- Paperless löscht PDFs sofort aus dem Ausgabeordner, danach ist der Name wieder frei. Darum hält `OutputStore` die neuesten im Speicher, und eine alte ID darf nie das neue PDF liefern.
+- `Language` gilt für den ganzen Prozess. Der Arbeitsprozess bekommt sie als Argument.
+- Adressen in den Vorlagen relativ halten (`{{base}}`), damit Firmenlinks und Reverse Proxys mit Unterpfad funktionieren.
 - `/data/input` im Dockerfile nicht anlegen: Der Eingangsordner ist nur aktiv, wenn es ihn gibt.

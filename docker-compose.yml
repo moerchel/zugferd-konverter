@@ -25,6 +25,11 @@ services:
       TZ: ${TZ:-Europe/Berlin}
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-20}
       TIMEOUT_SECONDS: ${TIMEOUT_SECONDS:-120}
+      # de oder en: Webseite, Meldungen, PDF und Dateinamen
+      APP_LANGUAGE: ${APP_LANGUAGE:-de}
+      # Mehrere Firmen mit eigenem Link und eigenen Unterordnern, zum Beispiel: firma-a,firma-b
+      # Leer: eine gemeinsame Seite. Die Unterordner im Ausgabeordner vorher anlegen.
+      TENANTS: ${TENANTS:-}
 
     # Der Container braucht nur die beiden Ordner und einen flüchtigen Arbeitsbereich.
     read_only: true

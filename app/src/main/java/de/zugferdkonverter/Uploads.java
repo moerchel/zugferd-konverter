@@ -28,7 +28,7 @@ final class Uploads {
         private static final long serialVersionUID = 1L;
 
         TooLargeException(int maxBytes) {
-            super("Die Datei ist größer als " + maxBytes / (1024 * 1024) + " MB.");
+            super(Text.UPLOAD_TOO_LARGE.get(maxBytes / (1024 * 1024)));
         }
     }
 
@@ -41,7 +41,7 @@ final class Uploads {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-        throw new TemporaryException("Der Konverter ist gerade ausgelastet. Bitte später erneut versuchen.", null);
+        throw new TemporaryException(Text.UPLOAD_BUSY.get(), null);
     }
 
     final class Slot implements AutoCloseable {
@@ -58,12 +58,12 @@ final class Uploads {
                     throw new TooLargeException(maxBytes);
                 }
                 if (System.nanoTime() - deadline > 0) {
-                    throw new InvoiceException("Das Hochladen dauerte zu lange.");
+                    throw new InvoiceException(Text.UPLOAD_TOO_SLOW.get());
                 }
                 data.write(buffer, 0, count);
             }
             if (data.size() == 0) {
-                throw new InvoiceException("Die Datei ist leer.");
+                throw new InvoiceException(Text.UPLOAD_EMPTY.get());
             }
             return data.toByteArray();
         }

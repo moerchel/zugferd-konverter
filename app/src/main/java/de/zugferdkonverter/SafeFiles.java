@@ -51,7 +51,7 @@ final class SafeFiles {
         }
         name = name.replaceAll("[\\p{C}<>:\"|?*]", "_").strip().replaceAll("^\\.+", "");
         name = shorten(name).strip();
-        return name.isEmpty() ? "Rechnung" : name;
+        return name.isEmpty() ? Text.FILE_FALLBACK.get() : name;
     }
 
     /** Kürzt auf ganze Zeichen, gerechnet in UTF-8-Bytes. */

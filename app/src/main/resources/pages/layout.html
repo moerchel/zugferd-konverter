@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{title}}</title>
+<link rel="icon" href="{{base}}icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="{{base}}style.css">
+</head>
+<body>
+<header>
+  <h1><img src="{{base}}icon.svg" alt="" width="24" height="24"> {{title}}</h1>
+  <span class="muted" id="folder"></span>
+</header>
+{{content}}<footer>
+  <span>{{AUTHOR}}</span>
+  <span>
+    <a href="https://github.com/moerchel/zugferd-konverter" target="_blank" rel="noopener noreferrer">{{SOURCE_CODE}}</a> ·
+    <a href="https://github.com/moerchel/zugferd-konverter/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">{{LICENSE}}</a>
+  </span>
+</footer>
+</body>
+</html>

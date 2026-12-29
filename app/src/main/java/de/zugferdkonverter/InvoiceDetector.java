@@ -34,11 +34,10 @@ final class InvoiceDetector {
         } else if ("CrossIndustryDocument".equals(name) && namespace.startsWith("urn:ferd:CrossIndustryDocument:invoice:1p0")) {
             format = Format.ZUGFERD_1;
         } else {
-            throw new InvoiceException("Die Datei ist keine unterstützte Rechnung. Gefunden: " + shorten(name)
-                    + ". Erwartet: UBL Invoice, UBL CreditNote oder CrossIndustryInvoice.");
+            throw new InvoiceException(Text.INVOICE_UNSUPPORTED.get(shorten(name)));
         }
         if (specificationId(document, format).toLowerCase(Locale.ROOT).startsWith("urn:cen.eu:en16931:2026")) {
-            throw new InvoiceException("Die neue Ausgabe EN 16931:2026 wird noch nicht unterstützt.");
+            throw new InvoiceException(Text.INVOICE_2026.get());
         }
         return format;
     }

@@ -37,7 +37,7 @@ class OutputStoreTest {
 
     @Test
     void neverOverwrites() throws Exception {
-        OutputStore store = new OutputStore(output);
+        OutputStore store = new OutputStore(output, 1_000_000);
         assertEquals("r_Lesekopie.pdf", store.save("r.xml", new byte[]{1}).fileName());
         assertEquals("r_Lesekopie_2.pdf", store.save("r.xml", new byte[]{2}).fileName());
 
@@ -52,7 +52,7 @@ class OutputStoreTest {
     @ParameterizedTest
     @ValueSource(strings = {"ü", "€", "😀"})
     void shortensLongNamesToWholeCharacters(String character) throws Exception {
-        OutputStore store = new OutputStore(output);
+        OutputStore store = new OutputStore(output, 1_000_000);
         String name = store.save(character.repeat(300) + ".xml", new byte[]{1}).fileName();
         assertTrue(name.getBytes(StandardCharsets.UTF_8).length <= 255, name);
         assertTrue(name.matches(character + "+_Lesekopie\\.pdf"), name);
@@ -61,10 +61,60 @@ class OutputStoreTest {
     }
 
     @Test
+    void deliversPdfAfterItWasPickedUp() throws Exception {
+        OutputStore store = new OutputStore(output, 10);
+        String first = store.save("r.xml", new byte[]{1, 1, 1, 1}).id();
+        Files.delete(output.resolve("r_Lesekopie.pdf"));
+        String second = store.save("r.xml", new byte[]{2, 2, 2, 2}).id();
+        assertArrayEquals(new byte[]{1, 1, 1, 1}, content(store, first), "gleicher Name, anderes PDF");
+        assertArrayEquals(new byte[]{2, 2, 2, 2}, content(store, second));
+
+        store.save("weitere.xml", new byte[]{3, 3, 3, 3});
+        assertTrue(store.find(first).isEmpty(), "aus dem Speicher verdrängt, unter dem Namen liegt ein anderes PDF");
+        assertArrayEquals(new byte[]{2, 2, 2, 2}, content(store, second));
+    }
+
+    @Test
+    void limitsMemory() throws Exception {
+        OutputStore store = new OutputStore(output, 10);
+        String small = store.save("klein.xml", new byte[6]).id();
+        String large = store.save("gross.xml", new byte[11]).id();
+        // Beide passen nicht in den Speicher, kommen also aus dem Ordner
+        assertEquals(6, content(store, small).length);
+        assertEquals(11, content(store, large).length);
+        Files.delete(output.resolve("klein_Lesekopie.pdf"));
+        Files.delete(output.resolve("gross_Lesekopie.pdf"));
+        assertTrue(store.find(small).isEmpty());
+        assertTrue(store.find(large).isEmpty());
+        // Der Platz ist wieder frei
+        String next = store.save("neu.xml", new byte[10]).id();
+        Files.delete(output.resolve("neu_Lesekopie.pdf"));
+        assertEquals(10, content(store, next).length);
+    }
+
+    @Test
+    void forgetsOldestDocuments() throws Exception {
+        OutputStore store = new OutputStore(output, 1_000_000);
+        String first = store.save("r0.xml", new byte[]{1}).id();
+        String second = store.save("r1.xml", new byte[]{1}).id();
+        for (int i = 2; i <= 1000; i++) {
+            store.save("r" + i + ".xml", new byte[]{1});
+        }
+        assertTrue(store.find(first).isEmpty());
+        assertTrue(store.find(second).isPresent());
+    }
+
+    private static byte[] content(OutputStore store, String id) throws Exception {
+        try (var in = store.find(id).orElseThrow().content()) {
+            return in.readAllBytes();
+        }
+    }
+
+    @Test
     void removesLeftoversOfCrash() throws Exception {
         Files.writeString(output.resolve(".zugferd-konverter-x.tmp"), "halb");
         Files.writeString(output.resolve("fremd.tmp"), "bleibt");
-        new OutputStore(output);
+        new OutputStore(output, 1_000_000);
         assertFalse(Files.exists(output.resolve(".zugferd-konverter-x.tmp")));
         assertTrue(Files.exists(output.resolve("fremd.tmp")));
     }

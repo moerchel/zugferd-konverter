@@ -1,0 +1,47 @@
+<main>
+  <label class="drop" id="drop">
+    <input type="file" id="files" accept=".xml,text/xml,application/xml" multiple>
+    <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+    <strong>{{DROP_TITLE}}</strong>
+    <span class="muted">{{DROP_HINT}}</span>
+  </label>
+  <p id="status" class="sr-only" aria-live="polite"></p>
+
+  <section id="batch" class="card" hidden aria-label="{{UPLOADED_FILES}}">
+    <ul id="list"></ul>
+  </section>
+
+  <section id="pending" class="card" hidden>
+    <span class="spinner" aria-hidden="true"></span> <span id="pending-name"></span> {{CONVERTING}}
+  </section>
+
+  <section id="failure" class="card" hidden>
+    <p><span class="badge error">{{NOT_CONVERTED}}</span> <span id="failure-name"></span></p>
+    <p id="failure-text"></p>
+    <p class="muted">{{NOTHING_STORED}}</p>
+  </section>
+
+  <section id="result" hidden>
+    <div class="card details">
+      <p class="badges"><span class="badge" id="valid"></span><span class="badge" id="converted"></span></p>
+      <dl>
+        <div><dt>{{NUMBER}}</dt><dd id="number"></dd></div>
+        <div><dt>{{DATE}}</dt><dd id="date"></dd></div>
+        <div><dt>{{SELLER}}</dt><dd id="seller"></dd></div>
+        <div><dt>{{BUYER}}</dt><dd id="buyer"></dd></div>
+        <div><dt>{{PROFILE}}</dt><dd id="profile"></dd></div>
+        <div class="total"><dt>{{TOTAL}}</dt><dd id="total"></dd></div>
+      </dl>
+      <a class="button" id="download">{{DOWNLOAD}}</a>
+      <p class="muted stored">{{STORED_AS}} <span id="stored"></span></p>
+      <details id="messages">
+        <summary id="messages-title"></summary>
+        <ul id="messages-list"></ul>
+      </details>
+    </div>
+    <div class="card preview">
+      <iframe id="preview" title="{{PREVIEW}}"></iframe>
+    </div>
+  </section>
+</main>
+<script src="{{base}}app.js"></script>

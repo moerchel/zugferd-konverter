@@ -47,7 +47,7 @@ final class Ubl2CiiBridge {
         try {
             result = adapter.apply(ubl);
         } catch (RuntimeException e) {
-            throw new InvoiceException("Die UBL-Rechnung lässt sich nicht nach CII umwandeln.", e);
+            throw new InvoiceException(Text.UBL_FAILED.get(), e);
         } finally {
             thread.setContextClassLoader(previous);
         }
@@ -55,7 +55,7 @@ final class Ubl2CiiBridge {
             return xml;
         }
         List<?> errors = (List<?>) result.get("errors");
-        throw new InvoiceException("Die UBL-Rechnung lässt sich nicht nach CII umwandeln: " + shorten(errors.getFirst().toString()));
+        throw new InvoiceException(Text.UBL_FAILED_REASON.get(shorten(errors.getFirst().toString())));
     }
 
     private static String shorten(String text) {

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Startet das Image mit docker-compose.yml und prüft Webseite, Umwandlung und Eingangsordner.
+# Startet das Image mit docker-compose.yml und prüft Webseite, Umwandlung und Eingangsordner,
+# danach noch einmal mit zwei Firmen und auf Englisch.
 set -euo pipefail
 
 image=$1
@@ -15,11 +16,24 @@ url=http://localhost:$HOST_PORT
 samples=app/src/test/resources/samples
 trap 'docker compose logs; docker compose down; rm -rf "$work"' EXIT
 
-docker compose up -d --pull never
-for _ in $(seq 60); do
-  [ "$(docker inspect -f '{{.State.Health.Status}}' zugferd-konverter)" = healthy ] && break
-  sleep 1
-done
+start() {
+  docker compose up -d --pull never
+  for _ in $(seq 60); do
+    [ "$(docker inspect -f '{{.State.Health.Status}}' zugferd-konverter)" = healthy ] && break
+    sleep 1
+  done
+}
+
+wait_for() {
+  for _ in $(seq 40); do
+    [ -f "$1" ] && return
+    sleep 1
+  done
+  echo "Fehlt: $1"
+  return 1
+}
+
+start
 curl -fsS "$url/health"
 page=$(curl -fsS "$url/")
 grep -q 'ZUGFeRD-Konverter' <<<"$page"
@@ -45,10 +59,28 @@ grep -q '"valid":true' <<<"$answer"
 
 echo "Eingangsordner"
 cp "$samples/xrechnung-ubl.xml" "$work/input/"
-for _ in $(seq 40); do
-  [ -f "$work/input/verarbeitet/xrechnung-ubl.xml" ] && break
-  sleep 1
-done
-test -f "$work/input/verarbeitet/xrechnung-ubl.xml"
+wait_for "$work/input/verarbeitet/xrechnung-ubl.xml"
 test -s "$work/output/xrechnung-ubl_Lesekopie.pdf"
+
+echo "Zwei Firmen, Englisch"
+mkdir "$work/output/firma-a" "$work/output/firma-b"
+export TENANTS=firma-a,firma-b APP_LANGUAGE=en
+start
+page=$(curl -fsS "$url/")
+grep -q 'href="firma-b/"' <<<"$page"
+page=$(curl -fsSL "$url/firma-a")
+grep -q 'Drop XML invoices here' <<<"$page"
+status=$(curl -sS -o /dev/null -w '%{http_code}' -H 'X-Filename: a.xml' --data-binary "@$samples/xrechnung-cii.xml" "$url/api/convert")
+[ "$status" = 404 ]
+answer=$(curl -fsS -H 'X-Filename: a.xml' --data-binary "@$samples/xrechnung-cii.xml" "$url/firma-a/api/convert")
+grep -q '"valid":true' <<<"$answer"
+# Paperless holt die Datei sofort ab, die Vorschau muss trotzdem gehen
+rm "$work/output/firma-a/a_ReadingCopy.pdf"
+id=$(sed -E 's/.*"id":"([^"]+)".*/\1/' <<<"$answer")
+curl -fsS -o "$work/vorschau.pdf" "$url/firma-a/api/documents/$id/pdf"
+[ "$(head -c 5 "$work/vorschau.pdf")" = '%PDF-' ]
+cp "$samples/xrechnung-ubl.xml" "$work/input/firma-b/"
+wait_for "$work/input/firma-b/processed/xrechnung-ubl.xml"
+test -s "$work/output/firma-b/xrechnung-ubl_ReadingCopy.pdf"
+[ -z "$(ls "$work/output/firma-a")" ]
 echo "Alles in Ordnung"

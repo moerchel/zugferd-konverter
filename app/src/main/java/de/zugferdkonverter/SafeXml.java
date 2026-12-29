@@ -42,14 +42,14 @@ final class SafeXml {
         } catch (SAXException e) {
             String detail = e.getMessage() == null ? "" : e.getMessage();
             if (detail.contains("DOCTYPE")) {
-                throw new InvoiceException("Die Datei enthält eine DOCTYPE-Angabe. Das ist aus Sicherheitsgründen nicht erlaubt.", e);
+                throw new InvoiceException(Text.XML_DOCTYPE.get(), e);
             }
             if (detail.contains("maxElementDepth")) {
-                throw new InvoiceException("Die Datei ist zu tief verschachtelt.", e);
+                throw new InvoiceException(Text.XML_TOO_DEEP.get(), e);
             }
-            throw new InvoiceException("Die Datei ist kein lesbares XML.", e);
+            throw new InvoiceException(Text.XML_UNREADABLE.get(), e);
         } catch (IOException e) {
-            throw new InvoiceException("Die Datei ist kein lesbares XML.", e);
+            throw new InvoiceException(Text.XML_UNREADABLE.get(), e);
         } catch (ParserConfigurationException e) {
             throw new IllegalStateException(e);
         }

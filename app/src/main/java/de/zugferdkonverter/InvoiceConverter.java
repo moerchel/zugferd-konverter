@@ -52,9 +52,9 @@ final class InvoiceConverter implements Converter {
         try {
             return convertUnchecked(input);
         } catch (IOException | RuntimeException e) {
-            throw new InvoiceException("Die Rechnung lässt sich nicht verarbeiten.", e);
+            throw new InvoiceException(Text.INVOICE_FAILED.get(), e);
         } catch (StackOverflowError e) {
-            throw new InvoiceException("Die Rechnung ist zu tief verschachtelt.", e);
+            throw new InvoiceException(Text.INVOICE_TOO_DEEP.get(), e);
         }
     }
 
@@ -80,10 +80,13 @@ final class InvoiceConverter implements Converter {
     }
 
     private byte[] render(String xml) throws InvoiceException {
-        byte[] pdf = visualizer.toPDF(xml, ZUGFeRDVisualizer.Language.DE);
+        byte[] pdf = visualizer.toPDF(xml, switch (Language.current()) {
+            case DE -> ZUGFeRDVisualizer.Language.DE;
+            case EN -> ZUGFeRDVisualizer.Language.EN;
+        });
         // Mustang protokolliert Fehler beim Rendern nur und liefert dann null oder ein leeres Ergebnis
         if (pdf == null || pdf.length < 5 || !new String(pdf, 0, 5, StandardCharsets.US_ASCII).equals("%PDF-")) {
-            throw new InvoiceException("Aus der Rechnung konnte kein PDF erzeugt werden.");
+            throw new InvoiceException(Text.PDF_FAILED.get());
         }
         return pdf;
     }
@@ -117,8 +120,8 @@ final class InvoiceConverter implements Converter {
             }
         }
         if (messages.stream().noneMatch(ValidationMessage::error) && !validator.wasCompletelyValid()) {
-            messages.add(new ValidationMessage(true, validator.getPdfValidity()
-                    ? "Die Prüfung meldet weitere Fehler." : "Das PDF erfüllt den Standard PDF/A-3 nicht."));
+            messages.add(new ValidationMessage(true, (validator.getPdfValidity()
+                    ? Text.CHECK_MORE_ERRORS : Text.CHECK_NOT_PDFA).get()));
         }
         return List.copyOf(messages);
     }
@@ -136,7 +139,7 @@ final class InvoiceConverter implements Converter {
             byte[] upgraded = new XMLUpgrader().migrateFromV1ToV2(file.toString()).getBytes(StandardCharsets.UTF_8);
             return removeZugferd1Leftovers(SafeXml.parse(upgraded));
         } catch (TransformerException e) {
-            throw new InvoiceException("Die ZUGFeRD-1.0-Rechnung lässt sich nicht auf ZUGFeRD 2 anheben.", e);
+            throw new InvoiceException(Text.ZUGFERD_1_FAILED.get(), e);
         } finally {
             Files.deleteIfExists(file);
         }

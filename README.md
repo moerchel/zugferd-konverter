@@ -11,6 +11,7 @@ Wandelt reine XML-Rechnungen in ZUGFeRD-PDFs um: eine lesbare Rechnung, in die d
 - Eingangsordner: hineinkopierte XML-Dateien werden automatisch umgewandelt
 - Jedes PDF wird geprüft (PDF/A-3 und Rechnungsregeln) und im gemounteten Ordner abgelegt
 - Aus `rechnung123.xml` wird `rechnung123_Lesekopie.pdf`. Vorhandene Dateien werden nie überschrieben.
+- Auf Wunsch mehrere Firmen mit eigenem Link und eigenen Ordnern, Oberfläche und PDF auf Deutsch oder Englisch
 
 > **Kein Zugriffsschutz.** Wer die Seite erreicht, kann Rechnungen umwandeln. Betreibe sie nur im
 > eigenen Netz oder hinter einem Reverse Proxy mit Anmeldung, nie offen im Internet.
@@ -57,13 +58,15 @@ stellst du das Paket in seinen Einstellungen auf GitHub auf öffentlich.
 | `MAX_UPLOAD_MB` | `20` | Größte erlaubte XML-Datei, höchstens 100 |
 | `MEM_LIMIT` | `1536m` | Speichergrenze des Containers. Mehr Speicher erlaubt umfangreichere Rechnungen. |
 | `TIMEOUT_SECONDS` | `120` | Nach dieser Zeit wird eine Umwandlung abgebrochen. Auf langsamen Geräten erhöhen. |
+| `TENANTS` | leer | Firmen mit eigenem Link und eigenen Ordnern, siehe [Mehrere Firmen](#mehrere-firmen) |
+| `APP_LANGUAGE` | `de` | Sprache: `de` oder `en`, siehe [Sprache](#sprache) |
 | `IMAGE_TAG` | `latest` | Version des Images |
 | `TZ` | `Europe/Berlin` | Zeitzone im Protokoll |
 
 **Aktualisieren:** Stack öffnen, **Update the stack** wählen und **Re-pull image** einschalten.
 
 **Startet der Container nicht** oder steht er auf „unhealthy", fehlen meist die Schreibrechte: `PUID` und
-`PGID` müssen zum Besitzer der Ordner passen.
+`PGID` müssen zum Besitzer der Ordner passen. Bei falschen Einstellungen steht der Grund im Protokoll.
 
 ## Eingangsordner
 
@@ -78,6 +81,38 @@ Dateien liegen. Nach einer Minute folgt der nächste Versuch.
 
 Wer den Eingangsordner nicht braucht, entfernt seine Zeile unter `volumes`.
 
+## Mehrere Firmen
+
+Ohne `TENANTS` gibt es eine gemeinsame Seite und je einen Ordner. Mit `TENANTS=firma-a,firma-b` bekommt jede
+Firma einen eigenen Link und eigene Unterordner:
+
+| | firma-a | firma-b |
+|---|---|---|
+| Webseite | `http://<docker-host>:8080/firma-a/` | `http://<docker-host>:8080/firma-b/` |
+| PDFs | `<OUTPUT_PATH>/firma-a` | `<OUTPUT_PATH>/firma-b` |
+| Eingangsordner | `<INPUT_PATH>/firma-a` | `<INPUT_PATH>/firma-b` |
+
+- Die Startseite zeigt eine Auswahl der Firmen.
+- **Die Unterordner im Ausgabeordner musst du selbst anlegen**, sonst startet der Container nicht. So fallen
+  Tippfehler und fehlende Netzlaufwerke auf. Die Unterordner im Eingangsordner entstehen von selbst.
+- Erlaubt sind bis zu 40 Buchstaben ohne Umlaute, Ziffern, `-` und `_`. Der Ordner heißt genau wie der Eintrag,
+  beim Link ist Groß- und Kleinschreibung egal.
+- Dateien direkt im Eingangsordner werden dann nicht mehr verarbeitet, nur die in den Unterordnern.
+- Das trennt die Ablage, ist aber **kein Zugriffsschutz**: Wer die Seite erreicht, kann alle Firmen öffnen.
+
+**Direkt nach Paperless-ngx:** Lass `OUTPUT_PATH` auf den Ordner zeigen, in dem die Eingangsordner (`consume`)
+deiner Paperless-Instanzen liegen, und nenne die Firmen in `TENANTS` genau wie diese Ordner. Paperless holt die
+PDFs dort ab und löscht sie. Vorschau und Download funktionieren trotzdem weiter, weil der Konverter die
+neuesten PDFs im Arbeitsspeicher behält, bis neuere sie verdrängen oder der Container neu startet. Auch PDFs,
+bei denen die Prüfung Fehler meldet, landen so in Paperless.
+
+## Sprache
+
+`APP_LANGUAGE=en` stellt Webseite, Fehlermeldungen und die Beschriftung der PDFs auf Englisch um, außerdem die
+Namen: `_ReadingCopy.pdf` statt `_Lesekopie.pdf`, `processed` und `failed` statt `verarbeitet` und `fehler`.
+Vorhandene Dateien und Ordner bleiben, wie sie sind. Das Protokoll des Containers ist immer deutsch, und die
+Meldungen der Prüfregeln erscheinen in der Sprache, in der sie veröffentlicht sind.
+
 ## Schnittstelle
 
 ```bash
@@ -85,8 +120,8 @@ curl -H 'X-Filename: rechnung123.xml' --data-binary @rechnung123.xml http://loca
 ```
 
 Die Antwort enthält Kopfdaten, Prüfergebnis und eine `id`. Das PDF liefert `/api/documents/<id>/pdf`. Die
-`id` gilt bis zum Neustart des Containers, die Datei im Ausgabeordner bleibt. Dateinamen mit
-Sonderzeichen müssen URL-kodiert sein.
+`id` gilt höchstens bis zum Neustart des Containers, die Datei im Ausgabeordner bleibt. Dateinamen mit
+Sonderzeichen müssen URL-kodiert sein. Mit `TENANTS` steht die Firma davor: `/firma-a/api/convert`.
 
 ## Entwicklung
 

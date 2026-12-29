@@ -29,6 +29,7 @@ final class Worker {
         System.setOut(System.err);
         Logger log = LoggerFactory.getLogger(Worker.class);
 
+        Language.use(Language.of(args[1]));
         InvoiceConverter converter = new InvoiceConverter(new Ubl2CiiBridge(Path.of(args[0])));
         warmUp(converter, log);
 

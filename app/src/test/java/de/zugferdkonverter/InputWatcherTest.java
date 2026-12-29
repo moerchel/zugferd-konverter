@@ -20,7 +20,7 @@ class InputWatcherTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        watcher = new InputWatcher(input, new ConversionService(new InvoiceConverter(TestSupport.BRIDGE), new OutputStore(output)), 1_000_000);
+        watcher = new InputWatcher(input, new ConversionService(new InvoiceConverter(TestSupport.BRIDGE), new OutputStore(output, 1_000_000), ""), 1_000_000);
     }
 
     @Test
@@ -59,7 +59,7 @@ class InputWatcherTest {
         Converter unavailable = xml -> {
             throw new TemporaryException("gestört", null);
         };
-        watcher = new InputWatcher(input, new ConversionService(unavailable, new OutputStore(output)), 1000);
+        watcher = new InputWatcher(input, new ConversionService(unavailable, new OutputStore(output, 1_000_000), ""), 1000);
         Files.writeString(input.resolve("r.xml"), "<a/>");
         watcher.poll();
         watcher.poll();
