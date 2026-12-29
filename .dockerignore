@@ -1,0 +1,9 @@
+*
+!.mvn
+!mvnw
+!pom.xml
+!ubl2cii-adapter/pom.xml
+!ubl2cii-adapter/src
+!app/pom.xml
+!app/src
+app/src/test

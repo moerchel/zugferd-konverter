@@ -1,0 +1,25 @@
+# Build
+target/
+dependency-reduced-pom.xml
+
+# Lokale Laufzeitdaten: enthalten echte Rechnungen
+/data/
+*.log
+
+# Zugangsdaten und lokale Einstellungen
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+.claude/settings.local.json
+
+# IDE und Betriebssystem
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+Thumbs.db
+.DS_Store

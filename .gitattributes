@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+# Beispielrechnungen byte-genau erhalten
+app/src/test/resources/samples/** -text
