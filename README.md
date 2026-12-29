@@ -2,6 +2,11 @@
 
 Wandelt reine XML-Rechnungen in ZUGFeRD-PDFs um: eine lesbare Rechnung, in die das XML eingebettet ist.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/webseite-dunkel.png">
+  <img src="docs/webseite-hell.png" alt="Webseite des ZUGFeRD-Konverters: links Kopfdaten und Prüfergebnis einer Beispielrechnung, rechts die PDF-Vorschau">
+</picture>
+
 - Webseite: XML-Dateien ablegen, Vorschau ansehen, PDF herunterladen
 - Eingangsordner: hineinkopierte XML-Dateien werden automatisch umgewandelt
 - Jedes PDF wird geprüft (PDF/A-3 und Rechnungsregeln) und im gemounteten Ordner abgelegt
