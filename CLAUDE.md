@@ -10,7 +10,7 @@ Webdienst in Java 21, der XML-Rechnungen in ZUGFeRD-PDFs umwandelt. Läuft als D
 - Doku, Kommentare und Protokoll auf Deutsch, Bezeichner im Code auf Englisch.
 - Texte für Benutzer immer auf Deutsch und Englisch: im Enum `Text`, nur im Browser erzeugte in `TEXTS` in `app.js`.
 - **Keine echten Firmennamen ins Repo.** Firmen kommen nur über die Umgebungsvariable `TENANTS`. In Doku, Tests und Bildern `firma-a` und `firma-b` verwenden.
-- Dieses Projekt liegt ausnahmsweise auf GitHub, nicht auf dem eigenen Gitea.
+- Dieses Projekt liegt ausnahmsweise auf GitHub, nicht auf dem eigenen Gitea. Das Repo ist öffentlich: keine Adressen, Domains oder Pfade der eigenen Installation eintragen.
 
 ## Befehle
 
@@ -21,6 +21,12 @@ Webdienst in Java 21, der XML-Rechnungen in ZUGFeRD-PDFs umwandelt. Läuft als D
 
 `mvnw test` reicht nicht: Die Tests in `app` brauchen `ubl2cii-adapter/target/dist`, das erst in `package` entsteht.
 Testklassen laufen parallel in getrennten JVMs. Lokal starten: siehe README, Abschnitt „Entwicklung".
+
+## Veröffentlichen
+
+- Push auf `main` baut `latest` neu, ein Tag `vX.Y.Z` erzeugt `X.Y.Z` und `X.Y`. Das GitHub-Release dazu von Hand anlegen.
+- `latest` wird montags neu gebaut und erhält so Sicherheitsupdates des Basis-Images, feste Versionen nicht.
+- Reine Doku-Änderungen brauchen kein Release.
 
 ## Aufbau
 

@@ -60,13 +60,39 @@ stellst du das Paket in seinen Einstellungen auf GitHub auf öffentlich.
 | `TIMEOUT_SECONDS` | `120` | Nach dieser Zeit wird eine Umwandlung abgebrochen. Auf langsamen Geräten erhöhen. |
 | `TENANTS` | leer | Firmen mit eigenem Link und eigenen Ordnern, siehe [Mehrere Firmen](#mehrere-firmen) |
 | `APP_LANGUAGE` | `de` | Sprache: `de` oder `en`, siehe [Sprache](#sprache) |
-| `IMAGE_TAG` | `latest` | Version des Images |
+| `IMAGE_TAG` | `latest` | Version des Images, zum Beispiel `1.1.0`. Nur `latest` wird wöchentlich mit Sicherheitsupdates neu gebaut. |
 | `TZ` | `Europe/Berlin` | Zeitzone im Protokoll |
 
 **Aktualisieren:** Stack öffnen, **Update the stack** wählen und **Re-pull image** einschalten.
 
 **Startet der Container nicht** oder steht er auf „unhealthy", fehlen meist die Schreibrechte: `PUID` und
 `PGID` müssen zum Besitzer der Ordner passen. Bei falschen Einstellungen steht der Grund im Protokoll.
+
+## HTTPS über einen Reverse Proxy
+
+Der Konverter selbst spricht nur HTTP. Für HTTPS setzt du einen Reverse Proxy wie Traefik davor. Läuft der
+Proxy auf demselben Docker-Host, braucht der Konverter keinen eigenen Port mehr:
+
+1. Im Stack den Abschnitt `ports:` entfernen, sonst bleibt der unverschlüsselte Weg am Proxy vorbei offen.
+2. Den Container in das Docker-Netz des Proxys aufnehmen, hier heißt es `proxy`:
+
+   ```yaml
+   services:
+     zugferd-konverter:
+       # übrige Angaben unverändert
+       networks:
+         - proxy
+
+   networks:
+     proxy:
+       external: true
+   ```
+
+3. Im Proxy `http://zugferd-konverter:8080` als Ziel eintragen und den Zugriff einschränken, zum Beispiel auf das
+   eigene Netz oder mit einer Anmeldung.
+
+Alle Adressen der Webseite sind relativ, deshalb funktioniert auch ein Unterpfad, den der Proxy vor dem Weiterleiten
+entfernt. Andere Container im selben Docker-Netz erreichen den Konverter weiterhin direkt, am Proxy vorbei.
 
 ## Eingangsordner
 
