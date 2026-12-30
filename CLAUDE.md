@@ -7,7 +7,8 @@ Webdienst in Java 21, der XML-Rechnungen in ZUGFeRD-PDFs umwandelt. Läuft als D
 - Nichts committen oder pushen ohne Freigabe.
 - **Keine echten Rechnungen ins Repo**, auch nicht als Testdaten. Testdateien nur aus Mustang, KoSIT-Testsuite oder en16931-ubl2cii. Lokale Laufzeitdaten gehören nach `data/` (ignoriert).
 - Keine Rechnungsinhalte protokollieren, nur Dateiname und Status.
-- Doku, Kommentare und Protokoll auf Deutsch, Bezeichner im Code auf Englisch.
+- Doku, Kommentare und Protokoll auf Deutsch, Bezeichner im Code auf Englisch. Ausnahme: `README.md`.
+- `README.md` (Englisch, Startseite auf GitHub) und `README.de.md` (Deutsch) immer zusammen ändern. Dasselbe gilt für ihre Screenshots in `docs/`.
 - Texte für Benutzer immer auf Deutsch und Englisch: im Enum `Text`, nur im Browser erzeugte in `TEXTS` in `app.js`.
 - **Keine echten Firmennamen ins Repo.** Firmen kommen nur über die Umgebungsvariable `TENANTS`. In Doku, Tests und Bildern `firma-a` und `firma-b` verwenden.
 - Dieses Projekt liegt ausnahmsweise auf GitHub, nicht auf dem eigenen Gitea. Das Repo ist öffentlich: keine Adressen, Domains oder Pfade der eigenen Installation eintragen.
@@ -20,7 +21,7 @@ Webdienst in Java 21, der XML-Rechnungen in ZUGFeRD-PDFs umwandelt. Läuft als D
 ```
 
 `mvnw test` reicht nicht: Die Tests in `app` brauchen `ubl2cii-adapter/target/dist`, das erst in `package` entsteht.
-Testklassen laufen parallel in getrennten JVMs. Lokal starten: siehe README, Abschnitt „Entwicklung".
+Testklassen laufen parallel in getrennten JVMs. Lokal starten: siehe `README.de.md`, Abschnitt „Entwicklung".
 
 ## Veröffentlichen
 
