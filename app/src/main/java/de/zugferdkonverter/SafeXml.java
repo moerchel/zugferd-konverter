@@ -13,10 +13,10 @@ import javax.xml.parsers.ParserConfigurationException;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 
-/** Liest fremdes XML ohne DOCTYPE und ohne externe Zugriffe (Schutz vor XXE). */
+/** Reads untrusted XML without DOCTYPE and without external access (protection against XXE). */
 final class SafeXml {
 
-    /** Echte Rechnungen kommen mit weniger als 20 Ebenen aus. */
+    /** Real invoices need fewer than 20 levels. */
     private static final String MAX_DEPTH = "100";
     private static final String MAX_ATTRIBUTES = "100";
 
@@ -33,7 +33,7 @@ final class SafeXml {
             factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
             factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
             factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
-            // Ausdrücklich setzen, denn je nach Java-Version ist die Tiefe sonst unbegrenzt
+            // Set explicitly, because depending on the Java version the depth is otherwise unlimited
             factory.setAttribute("jdk.xml.maxElementDepth", MAX_DEPTH);
             factory.setAttribute("jdk.xml.elementAttributeLimit", MAX_ATTRIBUTES);
             DocumentBuilder builder = factory.newDocumentBuilder();
@@ -42,14 +42,14 @@ final class SafeXml {
         } catch (SAXException e) {
             String detail = e.getMessage() == null ? "" : e.getMessage();
             if (detail.contains("DOCTYPE")) {
-                throw new InvoiceException(Text.XML_DOCTYPE.get(), e);
+                throw new InvoiceException(e, Text.XML_DOCTYPE);
             }
             if (detail.contains("maxElementDepth")) {
-                throw new InvoiceException(Text.XML_TOO_DEEP.get(), e);
+                throw new InvoiceException(e, Text.XML_TOO_DEEP);
             }
-            throw new InvoiceException(Text.XML_UNREADABLE.get(), e);
+            throw new InvoiceException(e, Text.XML_UNREADABLE);
         } catch (IOException e) {
-            throw new InvoiceException(Text.XML_UNREADABLE.get(), e);
+            throw new InvoiceException(e, Text.XML_UNREADABLE);
         } catch (ParserConfigurationException e) {
             throw new IllegalStateException(e);
         }
@@ -58,7 +58,7 @@ final class SafeXml {
     private static final class Silent implements ErrorHandler {
         @Override
         public void warning(SAXParseException e) {
-            // ohne Bedeutung für uns
+            // irrelevant for us
         }
 
         @Override

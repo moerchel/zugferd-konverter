@@ -13,9 +13,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Legt PDFs im Ausgabeordner ab und merkt sich die zuletzt erzeugten für Vorschau und Download.
+ * Stores PDFs in the output folder and remembers the most recent ones for preview and download.
  * <p>
- * Die neuesten bleiben zusätzlich im Speicher, weil Programme wie Paperless den Ordner sofort leeren.
+ * The newest also stay in memory, because programs such as Paperless empty the folder immediately.
  */
 final class OutputStore {
 
@@ -24,7 +24,7 @@ final class OutputStore {
 
     private final Path directory;
     private final long cacheBytes;
-    /** Älteste zuerst. Zugriff nur mit Sperre auf diesem Objekt. */
+    /** Oldest first. Access only while holding the lock on this object. */
     private final Map<String, Document> documents = new LinkedHashMap<>();
     private long cached;
 
@@ -35,13 +35,13 @@ final class OutputStore {
     }
 
     /**
-     * @param file    Ablageort oder null, wenn dort inzwischen ein anderes PDF liegt
-     * @param content Inhalt oder null, wenn er nicht mehr im Speicher ist
+     * @param file    storage location, or null if a different PDF is there by now
+     * @param content content, or null if it is no longer in memory
      */
     private record Document(String fileName, Path file, byte[] content) {
     }
 
-    /** @param cacheBytes so viele Bytes an PDFs bleiben höchstens im Speicher */
+    /** @param cacheBytes maximum number of bytes of PDFs kept in memory */
     OutputStore(Path directory, long cacheBytes) throws IOException {
         this.directory = Files.createDirectories(directory);
         this.cacheBytes = cacheBytes;
@@ -49,8 +49,8 @@ final class OutputStore {
     }
 
     /**
-     * Speichert das PDF unter einem freien Namen. Es erscheint erst, wenn es vollständig ist, damit
-     * Programme, die den Ordner überwachen, keine halben Dateien einlesen.
+     * Saves the PDF under an unused name. It only appears once it is complete, so that programs
+     * watching the folder do not read partial files.
      */
     Stored save(String xmlFileName, byte[] pdf) throws IOException {
         Path temporary = directory.resolve(TEMPORARY_PREFIX + UUID.randomUUID() + ".tmp");
@@ -90,7 +90,7 @@ final class OutputStore {
 
     private void remember(String id, Document added) {
         synchronized (documents) {
-            // Der Name war wieder frei, weil jemand das alte PDF abgeholt hat. Dessen ID darf nie das neue liefern.
+            // The name was free again because someone picked up the old PDF. Its ID must never return the new one.
             documents.replaceAll((other, document) -> added.file().equals(document.file())
                     ? new Document(document.fileName(), null, document.content()) : document);
             documents.put(id, added);
@@ -112,7 +112,7 @@ final class OutputStore {
         }
     }
 
-    /** Reste nach einem Absturz. */
+    /** Leftovers after a crash. */
     private void removeLeftovers() throws IOException {
         try (DirectoryStream<Path> files = Files.newDirectoryStream(directory, TEMPORARY_PREFIX + "*.tmp")) {
             for (Path file : files) {

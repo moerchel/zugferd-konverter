@@ -12,7 +12,7 @@ updates:
     schedule:
       interval: weekly
     ignore:
-      # Nur Aktualisierungen innerhalb von Java 21 (LTS)
+      # Only updates within Java 21 (LTS)
       - dependency-name: eclipse-temurin
         update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions

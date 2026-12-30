@@ -8,22 +8,22 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Eine Firma mit eigenem Link und eigenen Ordnern. Ohne TENANTS gibt es genau eine ohne Namen, die direkt
- * unter "/" und in den Hauptordnern arbeitet.
+ * A company with its own link and folders. Without TENANTS there is exactly one without a name, which works
+ * directly under "/" and in the main folders.
  */
 record Tenant(String name, Path outputDir, Path inputDir, OutputStore store, ConversionService service) {
 
     /**
-     * Prüft die Ausgabeordner der Firmen und legt fehlende Eingangsordner an.
+     * Checks the output folders of the companies and creates missing input folders.
      * <p>
-     * Ausgabeordner entstehen absichtlich nicht von selbst: Bei einem Tippfehler oder fehlendem Netzlaufwerk
-     * lägen die PDFs sonst unbemerkt am falschen Ort.
+     * Output folders are deliberately not created automatically: with a typo or a missing network drive,
+     * the PDFs would otherwise end up in the wrong place unnoticed.
      */
     static void prepareFolders(Config config) throws IOException {
         for (String name : config.tenants()) {
             Path output = config.outputDir().resolve(name);
             if (!Files.isDirectory(output)) {
-                throw new IllegalArgumentException("Der Ausgabeordner " + output + " fehlt. Bitte anlegen oder TENANTS korrigieren.");
+                throw new IllegalArgumentException("The output folder " + output + " is missing. Please create it or correct TENANTS.");
             }
             if (Files.isDirectory(config.inputDir())) {
                 Files.createDirectories(config.inputDir().resolve(name));
@@ -33,7 +33,7 @@ record Tenant(String name, Path outputDir, Path inputDir, OutputStore store, Con
 
     static List<Tenant> create(Config config, Converter converter) throws IOException {
         List<String> names = config.tenants().isEmpty() ? List.of("") : config.tenants();
-        // Bei wenig Speicher zählt das Umwandeln mehr als die Vorschau
+        // When memory is short, converting matters more than the preview
         long cacheBytes = Runtime.getRuntime().maxMemory() / 10 / names.size();
         List<Tenant> tenants = new ArrayList<>();
         for (String name : names) {
@@ -44,7 +44,7 @@ record Tenant(String name, Path outputDir, Path inputDir, OutputStore store, Con
         return List.copyOf(tenants);
     }
 
-    /** Anfang aller Adressen dieser Firma, zum Beispiel "/firma-a", oder leer. */
+    /** Prefix of all addresses of this company, for example "/firma-a", or empty. */
     String path() {
         return name.isEmpty() ? "" : "/" + link();
     }

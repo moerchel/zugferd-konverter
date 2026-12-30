@@ -15,8 +15,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 
 /**
- * Arbeitsprozess: nimmt Rechnungen über die Standardeingabe entgegen und antwortet über die
- * Standardausgabe. Endet, wenn der Server die Eingabe schließt.
+ * Worker process: receives invoices via standard input and responds via standard output.
+ * Ends when the server closes the input.
  */
 final class Worker {
 
@@ -25,7 +25,7 @@ final class Worker {
 
     public static void main(String[] args) throws IOException {
         PrintStream stdout = System.out;
-        // Ausgaben von Bibliotheken dürfen das Protokoll nicht stören
+        // Output from libraries must not disturb the protocol
         System.setOut(System.err);
         Logger log = LoggerFactory.getLogger(Worker.class);
 
@@ -49,16 +49,16 @@ final class Worker {
                 result = converter.convert(xml);
             } catch (InvoiceException e) {
                 if (e.getCause() instanceof RuntimeException || e.getCause() instanceof IOException) {
-                    log.error("Unerwarteter Fehler bei der Umwandlung", e.getCause());
+                    log.error("Unexpected error during conversion", e.getCause());
                 }
-                Protocol.writeRejected(out, e.getMessage());
+                Protocol.writeRejected(out, e.userMessage(), e.getMessage());
                 continue;
             }
             Protocol.writeConverted(out, result);
         }
     }
 
-    /** Lädt Klassen, Schriften und Prüfregeln vorab. Sonst dauert die erste Rechnung etwa zehnmal so lang. */
+    /** Preloads classes, fonts and validation rules. Otherwise the first invoice takes about ten times as long. */
     private static void warmUp(InvoiceConverter converter, Logger log) {
         try (InputStream in = Worker.class.getResourceAsStream("/warmup.xml")) {
             byte[] ubl = in.readAllBytes();
@@ -66,7 +66,7 @@ final class Worker {
             converter.convert(new String(ubl, StandardCharsets.UTF_8)
                     .replaceFirst("#compliant#urn:xeinkauf[^<]+", "").getBytes(StandardCharsets.UTF_8));
         } catch (IOException | InvoiceException e) {
-            log.warn("Vorwärmen fehlgeschlagen", e);
+            log.warn("Warm-up failed", e);
         }
     }
 }

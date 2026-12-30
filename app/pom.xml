@@ -48,11 +48,11 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <configuration>
-          <!-- Testklassen parallel in getrennten JVMs -->
+          <!-- Test classes in parallel in separate JVMs -->
           <forkCount>4</forkCount>
           <reuseForks>true</reuseForks>
-          <!-- Kurze Laufzeit: schnell starten statt gründlich optimieren -->
-          <argLine>-XX:TieredStopAtLevel=1 -XX:+UseSerialGC</argLine>
+          <!-- Short runtime: start quickly instead of optimizing thoroughly -->
+          <argLine>-Duser.language=en -XX:TieredStopAtLevel=1 -XX:+UseSerialGC</argLine>
           <systemPropertyVariables>
             <ubl2cii.dir>${ubl2cii.dir}</ubl2cii.dir>
             <java.awt.headless>true</java.awt.headless>

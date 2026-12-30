@@ -6,14 +6,14 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.util.List;
 
-/** Gemeinsamer Ablauf für Webseite und Eingangsordner: umwandeln, ablegen, protokollieren. */
+/** Shared process for web page and input folder: convert, store, log. */
 public final class ConversionService {
 
     private static final Logger LOG = LoggerFactory.getLogger(ConversionService.class);
 
     private final Converter converter;
     private final OutputStore store;
-    /** Firma fürs Protokoll oder leer. */
+    /** Company for the log, or empty. */
     private final String tenant;
 
     public record Result(String id, String fileName, String sourceName, InvoiceSummary invoice, String convertedFrom,
@@ -33,20 +33,20 @@ public final class ConversionService {
             Converter.Converted converted = converter.convert(xml);
             OutputStore.Stored stored = store.save(fileName, converted.pdf());
             boolean valid = converted.messages().stream().noneMatch(ValidationMessage::error);
-            LOG.info("Umgewandelt: {} -> {} ({}, {} ms)", label, stored.fileName(),
-                    valid ? "gültig" : "Prüfung mit Fehlern", (System.nanoTime() - start) / 1_000_000);
+            LOG.info("Converted: {} -> {} ({}, {} ms)", label, stored.fileName(),
+                    valid ? "valid" : "validation errors", (System.nanoTime() - start) / 1_000_000);
             return new Result(stored.id(), stored.fileName(), fileName, converted.invoice(), converted.convertedFrom(),
                     valid, converted.messages());
         } catch (InvoiceException e) {
-            LOG.warn("Nicht umgewandelt: {}: {}", label, printable(e.getMessage()));
+            LOG.warn("Not converted: {}: {}", label, printable(e.getMessage()));
             throw e;
         } catch (IOException e) {
-            LOG.error("Ablage fehlgeschlagen: {}", label, e);
-            throw new TemporaryException(Text.STORE_FAILED.get(), e);
+            LOG.error("Storing failed: {}", label, e);
+            throw new TemporaryException(e, Text.STORE_FAILED);
         }
     }
 
-    /** Verhindert gefälschte Protokollzeilen und Steuerbefehle fürs Terminal in Dateinamen. */
+    /** Prevents forged log lines and terminal control sequences in file names. */
     private static String printable(String value) {
         return value == null ? "" : value.replaceAll("\\p{C}", "_");
     }

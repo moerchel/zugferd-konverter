@@ -57,7 +57,7 @@ class InputWatcherTest {
     @Test
     void keepsFileWhenServiceIsUnavailable() throws Exception {
         Converter unavailable = xml -> {
-            throw new TemporaryException("gestört", null);
+            throw new TemporaryException(null, Text.WORKER_UNAVAILABLE);
         };
         watcher = new InputWatcher(input, new ConversionService(unavailable, new OutputStore(output, 1_000_000), ""), 1000);
         Files.writeString(input.resolve("r.xml"), "<a/>");

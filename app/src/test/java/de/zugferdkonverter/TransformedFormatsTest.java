@@ -70,7 +70,7 @@ class TransformedFormatsTest {
         assertEquals("ZUGFeRD 1.0", result.convertedFrom());
         assertEquals(profile, result.invoice().profile());
         if (!"EXTENDED".equals(profile)) {
-            // Bei EXTENDED hebt Mustang Positionen mit Freitext nicht normgerecht an, das PDF bleibt lesbar
+            // For EXTENDED, Mustang does not upgrade free-text lines in line with the standard, the PDF stays readable
             assertTrue(result.valid(), () -> result.messages().stream().filter(ValidationMessage::error).toList().toString());
         }
     }

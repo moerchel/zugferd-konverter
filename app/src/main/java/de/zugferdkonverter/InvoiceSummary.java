@@ -6,7 +6,7 @@ import org.w3c.dom.Element;
 import static de.zugferdkonverter.InvoiceDetector.child;
 import static de.zugferdkonverter.InvoiceDetector.text;
 
-/** Kopfdaten für die Anzeige, gelesen aus dem CII-XML. Fehlende Angaben sind leer. */
+/** Header data for display, read from the CII XML. Missing values are empty. */
 public record InvoiceSummary(String number, String date, String typeCode, String seller, String buyer,
                              String total, String currency, String profile) {
 

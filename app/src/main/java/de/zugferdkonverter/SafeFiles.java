@@ -9,29 +9,29 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 
-/** Dateioperationen, die nichts überschreiben und keine halben Dateien hinterlassen. */
+/** File operations that overwrite nothing and leave no partial files behind. */
 final class SafeFiles {
 
-    /** Linux erlaubt 255 Bytes je Name. Der Rest bleibt für Zusatz, Nummer und Endung. */
+    /** Linux allows 255 bytes per name. The rest is reserved for suffix, number and extension. */
     private static final int MAX_NAME_BYTES = 200;
 
     private SafeFiles() {
     }
 
-    /** Verschiebt nach {@code base + extension}, bei belegtem Namen nach {@code base_2 + extension} und so weiter. */
+    /** Moves to {@code base + extension}, or to {@code base_2 + extension} and so on if the name is taken. */
     static Path moveToFreeName(Path source, Path directory, String base, String extension) throws IOException {
         for (int number = 1; ; number++) {
             Path target = directory.resolve(base + (number == 1 ? "" : "_" + number) + extension);
             try {
-                // Ohne REPLACE_EXISTING, damit nie eine vorhandene Datei verloren geht
+                // Without REPLACE_EXISTING, so that an existing file is never lost
                 return Files.move(source, target);
             } catch (FileAlreadyExistsException e) {
-                // nächste Nummer
+                // next number
             }
         }
     }
 
-    /** Schreibt bis auf den Datenträger, damit nach einem Stromausfall keine leere Datei übrig bleibt. */
+    /** Writes through to the disk, so that no empty file is left after a power failure. */
     static void writeDurably(Path file, byte[] data) throws IOException {
         try (FileChannel channel = FileChannel.open(file, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
             ByteBuffer buffer = ByteBuffer.wrap(data);
@@ -42,7 +42,7 @@ final class SafeFiles {
         }
     }
 
-    /** Dateiname ohne Pfad und XML-Endung, ohne unsichtbare Zeichen und solche, die Windows oder Linux nicht erlauben. */
+    /** File name without path and XML extension, without invisible characters and those not allowed by Windows or Linux. */
     static String baseName(String fileName) {
         String name = fileName == null ? "" : fileName.replace('\\', '/');
         name = name.substring(name.lastIndexOf('/') + 1);
@@ -54,7 +54,7 @@ final class SafeFiles {
         return name.isEmpty() ? Text.FILE_FALLBACK.get() : name;
     }
 
-    /** Kürzt auf ganze Zeichen, gerechnet in UTF-8-Bytes. */
+    /** Truncates at whole characters, measured in UTF-8 bytes. */
     private static String shorten(String name) {
         int bytes = 0;
         for (int i = 0; i < name.length(); ) {

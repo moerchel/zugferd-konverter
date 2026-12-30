@@ -6,7 +6,7 @@ import org.w3c.dom.Node;
 
 import java.util.Locale;
 
-/** Erkennt Format und Profil einer XML-Rechnung. */
+/** Detects the format and profile of an XML invoice. */
 final class InvoiceDetector {
 
     enum Format {
@@ -34,15 +34,15 @@ final class InvoiceDetector {
         } else if ("CrossIndustryDocument".equals(name) && namespace.startsWith("urn:ferd:CrossIndustryDocument:invoice:1p0")) {
             format = Format.ZUGFERD_1;
         } else {
-            throw new InvoiceException(Text.INVOICE_UNSUPPORTED.get(shorten(name)));
+            throw new InvoiceException(Text.INVOICE_UNSUPPORTED, shorten(name));
         }
         if (specificationId(document, format).toLowerCase(Locale.ROOT).startsWith("urn:cen.eu:en16931:2026")) {
-            throw new InvoiceException(Text.INVOICE_2026.get());
+            throw new InvoiceException(Text.INVOICE_2026);
         }
         return format;
     }
 
-    /** Kennung der Spezifikation (BT-24) oder leer. */
+    /** Specification identifier (BT-24), or empty. */
     static String specificationId(Document document, Format format) {
         Element root = document.getDocumentElement();
         if (format == Format.UBL) {
@@ -53,8 +53,8 @@ final class InvoiceDetector {
     }
 
     /**
-     * Name des Mustang-Profils zu einer BT-24-Kennung. Andere Ausprägungen der EN 16931, zum
-     * Beispiel Peppol, haben in ZUGFeRD kein eigenes Profil und gelten als EN16931.
+     * Name of the Mustang profile for a BT-24 identifier. Other specifications based on EN 16931, for
+     * example Peppol, have no profile of their own in ZUGFeRD and count as EN16931.
      */
     static String profileName(String specificationId) {
         String id = specificationId.toLowerCase(Locale.ROOT);

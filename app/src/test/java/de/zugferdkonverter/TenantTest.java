@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Zwei Firmen mit eigenen Links und Ordnern. Statt der Umwandlung kommt das XML als "PDF" zurück. */
+/** Two companies with their own links and folders. Instead of a conversion, the XML is returned as the "PDF". */
 class TenantTest {
 
     private static final HttpClient CLIENT = HttpClient.newHttpClient();
@@ -117,7 +117,7 @@ class TenantTest {
 
     @Test
     void watchesInputFoldersSeparately() throws Exception {
-        // Störung bei der ersten Firma darf die zweite nicht aufhalten
+        // A problem at the first company must not hold up the second
         Files.delete(output.resolve("Firma-A"));
         List<InputWatcher> watchers = tenants.stream().map(t -> new InputWatcher(t.inputDir(), t.service(), 1000)).toList();
         Files.writeString(input.resolve("Firma-A/a.xml"), "a");

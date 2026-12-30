@@ -7,7 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
-/** Verhält sich je nach Inhalt wie ein gesunder, hängender oder abstürzender Arbeitsprozess. */
+/** Behaves like a healthy, hanging or crashing worker process, depending on the content. */
 final class FakeWorker {
 
     private FakeWorker() {
@@ -32,8 +32,8 @@ final class FakeWorker {
                         blocks[i] = new byte[10_000_000];
                     }
                 }
-                case "ablehnen" -> Protocol.writeRejected(out, "Größe ungültig");
-                case "umgebung" -> Protocol.writeRejected(out, System.getenv().keySet().toString() + System.getProperty("java.io.tmpdir"));
+                case "ablehnen" -> Protocol.writeRejected(out, "Größe ungültig", "Invalid size");
+                case "umgebung" -> Protocol.writeRejected(out, "", System.getenv().keySet().toString() + System.getProperty("java.io.tmpdir"));
                 default -> Protocol.writeConverted(out, new Converter.Converted(text.getBytes(StandardCharsets.UTF_8),
                         new InvoiceSummary("1", "", "", "Müller", "", "", "", ""), "UBL", List.of(new ValidationMessage(true, "ä"))));
             }

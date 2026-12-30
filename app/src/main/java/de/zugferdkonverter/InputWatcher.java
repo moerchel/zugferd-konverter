@@ -24,9 +24,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 /**
- * Wandelt XML-Dateien aus dem Eingangsordner um und verschiebt sie danach.
+ * Converts XML files from the input folder and moves them afterwards.
  * <p>
- * Fragt regelmäßig ab, statt auf Dateisystem-Ereignisse zu warten: Die fehlen auf Netzlaufwerken oft.
+ * Polls regularly instead of waiting for file system events, which are often missing on network drives.
  */
 final class InputWatcher {
 
@@ -44,11 +44,11 @@ final class InputWatcher {
         return thread;
     });
 
-    /** Nach einer Störung, etwa vollem Datenträger, erst ab diesem Zeitpunkt weitermachen. */
+    /** After a problem such as a full disk, do not continue before this time. */
     private Instant pausedUntil = Instant.MIN;
-    /** Stand der Dateien bei der letzten Abfrage. */
+    /** State of the files at the last poll. */
     private Map<Path, State> previous = Map.of();
-    /** Verarbeitet, ließ sich aber nicht verschieben. Verhindert endlose Wiederholung. */
+    /** Processed but could not be moved. Prevents endless repetition. */
     private final Map<Path, State> stuck = new HashMap<>();
 
     private record State(long size, long modified) {
@@ -65,19 +65,19 @@ final class InputWatcher {
             try {
                 poll();
             } catch (IOException | RuntimeException e) {
-                LOG.error("Eingangsordner nicht lesbar: {}", directory, e);
+                LOG.error("Input folder cannot be read: {}", directory, e);
             }
         }, INTERVAL_SECONDS, INTERVAL_SECONDS, TimeUnit.SECONDS);
     }
 
-    /** Verarbeitet alle Dateien, die sich seit der letzten Abfrage nicht verändert haben. */
+    /** Processes all files that have not changed since the last poll. */
     void poll() throws IOException {
         if (Instant.now().isBefore(pausedUntil)) {
             return;
         }
-        // Vorab prüfen, sonst entstünde bei jedem Neustart eine weitere Kopie derselben Rechnung
+        // Check first, otherwise every restart would create another copy of the same invoice
         if (!Files.isWritable(directory)) {
-            LOG.error("Keine Schreibrechte im Eingangsordner {}, Dateien bleiben liegen", directory);
+            LOG.error("No write permission in input folder {}, files stay where they are", directory);
             pausedUntil = Instant.now().plus(PAUSE);
             return;
         }
@@ -91,7 +91,7 @@ final class InputWatcher {
                 BasicFileAttributes attributes = Files.readAttributes(file, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
                 current.put(file, new State(attributes.size(), attributes.lastModifiedTime().toMillis()));
             } catch (IOException e) {
-                LOG.debug("Datei ist inzwischen verschwunden: {}", file);
+                LOG.debug("File has disappeared in the meantime: {}", file);
             }
         }
         stuck.keySet().retainAll(current.keySet());
@@ -107,12 +107,12 @@ final class InputWatcher {
             }
         }
         current.keySet().removeAll(finished);
-        // Nicht verschobene Dateien weiter kennen, damit "stuck" beim nächsten Mal greift
+        // Keep track of files that were not moved so that "stuck" takes effect next time
         stuck.forEach(current::put);
         previous = current;
     }
 
-    /** @return false, wenn eine Störung vorliegt, die nichts mit der Datei zu tun hat. Sie bleibt dann liegen. */
+    /** @return false if there is a problem unrelated to the file. The file then stays where it is. */
     private boolean process(Path file, State state) {
         String error = null;
         try {
@@ -120,10 +120,10 @@ final class InputWatcher {
         } catch (TemporaryException e) {
             return false;
         } catch (InvoiceException e) {
-            error = e.getMessage();
+            error = e.userMessage();
         } catch (IOException e) {
             error = Text.FILE_UNREADABLE.get();
-            LOG.warn("Nicht lesbar: {}", file, e);
+            LOG.warn("Cannot be read: {}", file, e);
         }
         try {
             Path target = Files.createDirectories(directory.resolve((error == null ? Text.FOLDER_DONE : Text.FOLDER_FAILED).get()));
@@ -134,17 +134,17 @@ final class InputWatcher {
             }
         } catch (IOException e) {
             stuck.put(file, state);
-            LOG.error("Datei lässt sich nicht verschieben, bitte Schreibrechte prüfen: {}", file, e);
+            LOG.error("File cannot be moved, please check write permissions: {}", file, e);
         }
         return true;
     }
 
     private byte[] read(Path file) throws IOException, InvoiceException {
-        // Begrenzt lesen, denn die Datei könnte seit der Größenabfrage gewachsen sein
+        // Limit the read, because the file may have grown since its size was checked
         try (InputStream in = Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS)) {
             byte[] data = in.readNBytes(maxBytes + 1);
             if (data.length > maxBytes) {
-                throw new InvoiceException(Text.FILE_TOO_LARGE.get());
+                throw new InvoiceException(Text.FILE_TOO_LARGE);
             }
             return data;
         }
@@ -157,8 +157,8 @@ final class InputWatcher {
     }
 
     /**
-     * Beendet alle gemeinsam und lässt laufende Umwandlungen zu Ende kommen. Die Wartezeit gilt für alle
-     * zusammen, weil Docker den Container nach 10 Sekunden abbricht.
+     * Stops all of them together and lets running conversions finish. The waiting time applies to all
+     * of them combined, because Docker kills the container after 10 seconds.
      */
     static void closeAll(List<InputWatcher> watchers) {
         watchers.forEach(watcher -> watcher.executor.shutdown());

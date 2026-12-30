@@ -1,6 +1,6 @@
 name: Docker-Image
 
-# Actions sind auf Commits festgelegt, weil sich Tags nachträglich ändern lassen. Dependabot aktualisiert sie.
+# Actions are pinned to commits, because tags can be changed later. Dependabot updates them.
 
 on:
   push:
@@ -9,7 +9,7 @@ on:
   pull_request:
   workflow_dispatch:
   schedule:
-    # Wöchentlich neu bauen, damit "latest" Sicherheitsupdates des Basis-Images erhält
+    # Rebuild weekly so that "latest" receives security updates of the base image
     - cron: "17 4 * * 1"
 
 concurrency:
@@ -45,7 +45,7 @@ jobs:
           persist-credentials: false
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-      - name: Image für den Test bauen
+      - name: Build image for testing
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -55,7 +55,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Container mit der Compose-Datei starten und Rechnungen umwandeln
+      - name: Start container with the compose file and convert invoices
         run: bash .github/smoke-test.sh "$TEST_IMAGE"
 
   publish:

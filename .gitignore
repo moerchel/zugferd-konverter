@@ -2,11 +2,11 @@
 target/
 dependency-reduced-pom.xml
 
-# Lokale Laufzeitdaten: enthalten echte Rechnungen
+# Local runtime data: contains real invoices
 /data/
 *.log
 
-# Zugangsdaten und lokale Einstellungen
+# Credentials and local settings
 .env
 .env.*
 !.env.example
@@ -14,7 +14,7 @@ dependency-reduced-pom.xml
 *.pem
 .claude/settings.local.json
 
-# IDE und Betriebssystem
+# IDE and operating system
 .idea/
 *.iml
 .vscode/

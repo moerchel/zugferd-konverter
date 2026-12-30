@@ -9,9 +9,9 @@
   <artifactId>ubl2cii-adapter</artifactId>
 
   <!--
-    Eigenes Modul, weil en16931-ubl2cii andere Hauptversionen von ph-commons, ph-ubl und ph-cii
-    braucht als Mustang. Die App hat bewusst KEINE Maven-Abhaengigkeit hierauf, sondern laedt
-    target/dist ueber einen getrennten ClassLoader (Ubl2CiiBridge).
+    Separate module, because en16931-ubl2cii needs different major versions of ph-commons, ph-ubl and
+    ph-cii than Mustang. The app deliberately has NO Maven dependency on this module, but loads
+    target/dist through a separate ClassLoader (Ubl2CiiBridge).
   -->
   <dependencies>
     <dependency>

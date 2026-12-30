@@ -1,9 +1,9 @@
 package de.zugferdkonverter;
 
 /**
- * Sprache von Webseite, Meldungen, PDF und Dateinamen.
+ * Language of the web page, messages, PDF and file names.
  * <p>
- * Sie gilt für den ganzen Prozess und wird einmal beim Start festgelegt.
+ * It applies to the whole process and is set once at startup.
  */
 enum Language {
     DE("de"), EN("en");
@@ -26,7 +26,7 @@ enum Language {
                 return language;
             }
         }
-        throw new IllegalArgumentException("APP_LANGUAGE muss de oder en sein, ist aber: " + code);
+        throw new IllegalArgumentException("APP_LANGUAGE must be de or en, but is: " + code);
     }
 
     static Language current() {

@@ -1,5 +1,5 @@
 * text=auto eol=lf
-# Unverändert speichern: Dependabot schreibt die Datei mit CRLF ins Repo
+# Store unchanged: Dependabot writes the file to the repo with CRLF
 *.cmd -text
-# Beispielrechnungen byte-genau erhalten
+# Keep sample invoices byte for byte
 app/src/test/resources/samples/** -text

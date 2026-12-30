@@ -10,14 +10,14 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Einstellungen aus Umgebungsvariablen.
+ * Settings from environment variables.
  *
- * @param tenants Namen der Firmen mit eigenem Link und eigenen Unterordnern, leer für den Betrieb ohne Aufteilung
+ * @param tenants names of the companies with their own link and subfolders, empty when there is no separation
  */
 record Config(Path outputDir, Path inputDir, int port, int maxUploadMb, int timeoutSeconds, Path ubl2ciiDir,
               List<String> tenants, Language language) {
 
-    /** Der Name wird zu Ordner und Link. Deshalb sind weder Punkte noch Schrägstriche erlaubt. */
+    /** The name becomes a folder and a link, so neither dots nor slashes are allowed. */
     private static final Pattern TENANT = Pattern.compile("[A-Za-z0-9][A-Za-z0-9_-]{0,39}");
     private static final Set<String> RESERVED = Set.of("api", "health");
 
@@ -46,15 +46,15 @@ record Config(Path outputDir, Path inputDir, int port, int maxUploadMb, int time
         for (String part : value.split(",", -1)) {
             String name = part.strip();
             if (!TENANT.matcher(name).matches()) {
-                throw new IllegalArgumentException("TENANTS enthält einen ungültigen Namen: \"" + name
-                        + "\". Erlaubt sind bis zu 40 Buchstaben ohne Umlaute, Ziffern, - und _, getrennt durch Kommas.");
+                throw new IllegalArgumentException("TENANTS contains an invalid name: \"" + name
+                        + "\". Allowed are up to 40 letters without umlauts or accents, digits, - and _, separated by commas.");
             }
             String link = name.toLowerCase(Locale.ROOT);
             if (RESERVED.contains(link)) {
-                throw new IllegalArgumentException("TENANTS enthält einen reservierten Namen: " + name);
+                throw new IllegalArgumentException("TENANTS contains a reserved name: " + name);
             }
             if (!links.add(link)) {
-                throw new IllegalArgumentException("TENANTS enthält einen Namen doppelt, Groß- und Kleinschreibung zählt nicht: " + name);
+                throw new IllegalArgumentException("TENANTS contains a name twice, upper and lower case are treated the same: " + name);
             }
             names.add(name);
         }
@@ -74,8 +74,8 @@ record Config(Path outputDir, Path inputDir, int port, int maxUploadMb, int time
                 return number;
             }
         } catch (NumberFormatException e) {
-            // Meldung folgt unten
+            // reported below
         }
-        throw new IllegalArgumentException(name + " muss eine Zahl von 1 bis " + max + " sein, ist aber: " + value);
+        throw new IllegalArgumentException(name + " must be a number from 1 to " + max + ", but is: " + value);
     }
 }

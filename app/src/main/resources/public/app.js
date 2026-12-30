@@ -8,7 +8,7 @@ const PROFILES = {
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-// Texte, die erst im Browser entstehen. Alle anderen setzt der Server ein (Text.java).
+// Texts created only in the browser. The server inserts all others (Text.java).
 const TEXTS = {
   de: {
     locale: "de-DE",
@@ -32,7 +32,7 @@ const TEXTS = {
   },
   en: {
     locale: "en-GB",
-    // Mit Monatsnamen, sonst wären Tag und Monat verwechselbar
+    // With month names, otherwise day and month could be mixed up
     day: (year, month, day) => Number(day) + " " + (MONTHS[month - 1] || month) + " " + year,
     folder: "Output folder: ",
     converted: " converted",
@@ -54,7 +54,7 @@ const TEXTS = {
 };
 const T = TEXTS[document.documentElement.lang];
 
-// Dateien dieses Seitenaufrufs. state: "wartet" | "laeuft" | "fertig" | "fehler"
+// Files of this page view. state: "wartet" | "laeuft" | "fertig" | "fehler"
 const items = [];
 let selected = null;
 let running = false;
@@ -70,7 +70,7 @@ $("files").addEventListener("change", (event) => {
   event.target.value = "";
 });
 
-// Auf der ganzen Seite annehmen, sonst öffnet der Browser eine daneben abgelegte Datei
+// Accept drops on the whole page, otherwise the browser opens a file dropped beside the area
 let depth = 0;
 const hasFiles = (event) => event.dataTransfer && [...event.dataTransfer.types].includes("Files");
 addEventListener("dragenter", (event) => {
@@ -91,7 +91,7 @@ addEventListener("drop", (event) => {
 function add(files) {
   const added = [...files].map((file) => ({ file, name: file.name, state: "wartet" }));
   if (!added.length) return;
-  // Ein neuer Durchgang ersetzt den alten, solange nichts mehr läuft
+  // A new batch replaces the old one once nothing is running anymore
   if (!running) items.length = 0;
   items.push(...added);
   selected = added[0];
@@ -176,10 +176,10 @@ function verdict(result) {
 
 function showResult(result) {
   const url = "api/documents/" + encodeURIComponent(result.id) + "/pdf";
-  // Nur bei Wechsel laden, sonst flackert die Vorschau während weitere Dateien laufen
+  // Load only on change, otherwise the preview flickers while further files are running
   if ($("preview").dataset.url === url) return;
   $("preview").dataset.url = url;
-  // Browser-Anzeige ohne Seitenleiste und auf Breite angepasst
+  // Browser viewer without sidebar and fitted to width
   $("preview").src = url + "#navpanes=0&view=FitH";
   $("download").href = url + "?download=1";
 

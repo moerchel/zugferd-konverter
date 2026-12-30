@@ -10,9 +10,9 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
- * Baut die Webseiten aus den Vorlagen in resources/pages.
+ * Builds the web pages from the templates in resources/pages.
  * <p>
- * Kleingeschriebene Platzhalter wie {{title}} sind Werte, großgeschriebene wie {{DROP_TITLE}} Einträge aus {@link Text}.
+ * Lower-case placeholders such as {{title}} are values, upper-case ones such as {{DROP_TITLE}} are entries of {@link Text}.
  */
 final class Page {
 
@@ -21,14 +21,14 @@ final class Page {
     private Page() {
     }
 
-    /** Seite zum Umwandeln. */
+    /** Conversion page. */
     static String converter(Tenant tenant) throws IOException {
         String title = Text.TITLE.get() + (tenant.name().isEmpty() ? "" : " · " + tenant.name());
-        // Mit Firma liegt die Seite eine Ebene tiefer. Relativ, damit sie auch hinter einem Reverse Proxy mit Unterpfad läuft
+        // With a tenant, the page is one level deeper. Relative, so that it also works behind a reverse proxy with a subpath
         return page("converter.html", title, tenant.name().isEmpty() ? "" : "../", Map.of());
     }
 
-    /** Startseite mit Links zu den Firmen. */
+    /** Start page with links to the companies. */
     static String selection(List<Tenant> tenants) throws IOException {
         String links = tenants.stream()
                 .map(tenant -> "<a class=\"button\" href=\"" + escape(tenant.link()) + "/\">" + escape(tenant.name()) + "</a>")

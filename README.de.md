@@ -138,8 +138,11 @@ bei denen die Prüfung Fehler meldet, landen so in Paperless.
 
 `APP_LANGUAGE=en` stellt Webseite, Fehlermeldungen und die Beschriftung der PDFs auf Englisch um, außerdem die
 Namen: `_ReadingCopy.pdf` statt `_Lesekopie.pdf`, `processed` und `failed` statt `verarbeitet` und `fehler`.
-Vorhandene Dateien und Ordner bleiben, wie sie sind. Das Protokoll des Containers ist immer deutsch, und die
-Meldungen der Prüfregeln erscheinen in der Sprache, in der sie veröffentlicht sind.
+Vorhandene Dateien und Ordner bleiben, wie sie sind. Das Protokoll des Containers ist immer englisch.
+
+Auch die Meldungen der Prüfung erscheinen in der eingestellten Sprache, mit der Kennung der Regel davor, zum Beispiel
+`[BR-CO-15]`. Die Übersetzungen sind nicht amtlich. Meldungen ohne Übersetzung erscheinen im Original, zum Beispiel
+die Zusatzregeln für Rechnungen innerhalb Frankreichs.
 
 ## Schnittstelle
 

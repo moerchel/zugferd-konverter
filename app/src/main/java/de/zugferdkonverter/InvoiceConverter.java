@@ -29,10 +29,10 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Wandelt eine XML-Rechnung in ein geprüftes ZUGFeRD-PDF um. Nicht threadsicher.
+ * Converts an XML invoice into a validated ZUGFeRD PDF. Not thread-safe.
  * <p>
- * Läuft im Betrieb im Arbeitsprozess ({@link Worker}), weil fremdes XML beliebig viel Zeit und
- * Speicher kosten kann.
+ * In production this runs in the worker process ({@link Worker}), because untrusted XML can take any
+ * amount of time and memory.
  */
 final class InvoiceConverter implements Converter {
 
@@ -52,9 +52,9 @@ final class InvoiceConverter implements Converter {
         try {
             return convertUnchecked(input);
         } catch (IOException | RuntimeException e) {
-            throw new InvoiceException(Text.INVOICE_FAILED.get(), e);
+            throw new InvoiceException(e, Text.INVOICE_FAILED);
         } catch (StackOverflowError e) {
-            throw new InvoiceException(Text.INVOICE_TOO_DEEP.get(), e);
+            throw new InvoiceException(e, Text.INVOICE_TOO_DEEP);
         }
     }
 
@@ -84,9 +84,9 @@ final class InvoiceConverter implements Converter {
             case DE -> ZUGFeRDVisualizer.Language.DE;
             case EN -> ZUGFeRDVisualizer.Language.EN;
         });
-        // Mustang protokolliert Fehler beim Rendern nur und liefert dann null oder ein leeres Ergebnis
+        // Mustang only logs rendering errors and then returns null or an empty result
         if (pdf == null || pdf.length < 5 || !new String(pdf, 0, 5, StandardCharsets.US_ASCII).equals("%PDF-")) {
-            throw new InvoiceException(Text.PDF_FAILED.get());
+            throw new InvoiceException(Text.PDF_FAILED);
         }
         return pdf;
     }
@@ -126,9 +126,9 @@ final class InvoiceConverter implements Converter {
         return List.copyOf(messages);
     }
 
-    /** Kürzt interne Pfade der Prüfregeln aus der Meldung. */
+    /** Message without internal paths of the validation rules and in the configured language. */
     private static String readable(String message) {
-        String text = message == null ? "" : message.replaceAll("\\s+from /xslt/[^)]*\\)", ")").strip();
+        String text = RuleTexts.rule(message == null ? "" : message.replaceAll("\\s+from /xslt/[^)]*\\)", ")"));
         return text.length() > MAX_MESSAGE_LENGTH ? text.substring(0, MAX_MESSAGE_LENGTH) + " …" : text;
     }
 
@@ -139,13 +139,13 @@ final class InvoiceConverter implements Converter {
             byte[] upgraded = new XMLUpgrader().migrateFromV1ToV2(file.toString()).getBytes(StandardCharsets.UTF_8);
             return removeZugferd1Leftovers(SafeXml.parse(upgraded));
         } catch (TransformerException e) {
-            throw new InvoiceException(Text.ZUGFERD_1_FAILED.get(), e);
+            throw new InvoiceException(e, Text.ZUGFERD_1_FAILED);
         } finally {
             Files.deleteIfExists(file);
         }
     }
 
-    /** Entfernt Angaben, die Mustang beim Anheben stehen lässt, die in ZUGFeRD 2 aber nicht erlaubt sind. */
+    /** Removes elements that Mustang leaves in place when upgrading but that ZUGFeRD 2 does not allow. */
     private static byte[] removeZugferd1Leftovers(Document document) {
         NodeList elements = document.getElementsByTagNameNS("*", "*");
         for (int i = 0; i < elements.getLength(); i++) {
@@ -164,8 +164,8 @@ final class InvoiceConverter implements Converter {
     }
 
     /**
-     * XML als Text mit UTF-8-Deklaration. Mustang rechnet beim Rendern immer mit UTF-8. Ausgegeben wird
-     * über einen Writer, weil der Transformer sonst die Kodierung des Quelldokuments übernimmt.
+     * XML as text with a UTF-8 declaration. Mustang always assumes UTF-8 when rendering. The output goes
+     * through a Writer, because the Transformer would otherwise adopt the encoding of the source document.
      */
     private static String serialize(Document document) {
         StringWriter out = new StringWriter();

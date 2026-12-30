@@ -1,11 +1,11 @@
 package de.zugferdkonverter;
 
-/** Der Fehler liegt nicht an der Rechnung. Ein späterer Versuch kann gelingen. */
+/** The invoice is not the cause of the error. A later attempt may succeed. */
 public class TemporaryException extends InvoiceException {
 
     private static final long serialVersionUID = 1L;
 
-    public TemporaryException(String message, Throwable cause) {
-        super(message, cause);
+    TemporaryException(Throwable cause, Text text) {
+        super(cause, text);
     }
 }

@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Der echte Arbeitsprozess, einschließlich Vorwärmen. */
+/** The real worker process, including warm-up. */
 class WorkerTest {
 
     @Test
@@ -24,9 +24,9 @@ class WorkerTest {
             assertEquals(List.of(), result.messages().stream().filter(ValidationMessage::error).toList());
             assertTrue(TestSupport.attachments(result.pdf()).containsKey("xrechnung.xml"));
 
-            // Hier gilt Deutsch, die Meldung kommt aber aus dem Arbeitsprozess
+            // German applies here, but the message comes from the worker process
             InvoiceException e = assertThrows(InvoiceException.class, () -> client.convert("kein xml".getBytes(StandardCharsets.UTF_8)));
-            assertEquals("The file is not readable XML.", e.getMessage());
+            assertEquals("The file is not readable XML.", e.userMessage());
         }
     }
 

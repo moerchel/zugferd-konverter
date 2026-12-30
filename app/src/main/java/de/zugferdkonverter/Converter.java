@@ -2,12 +2,12 @@ package de.zugferdkonverter;
 
 import java.util.List;
 
-/** Wandelt eine XML-Rechnung in ein ZUGFeRD-PDF um. */
+/** Converts an XML invoice into a ZUGFeRD PDF. */
 interface Converter {
 
     /**
-     * @param convertedFrom Ausgangsformat, falls das eingebettete XML umgewandelt wurde, sonst leer
-     * @param messages      Fehler und Warnungen der Prüfung
+     * @param convertedFrom source format if the embedded XML was converted, otherwise empty
+     * @param messages      validation errors and warnings
      */
     record Converted(byte[] pdf, InvoiceSummary invoice, String convertedFrom, List<ValidationMessage> messages) {
     }

@@ -15,7 +15,7 @@ import java.util.Map;
 
 final class TestSupport {
 
-    /** Einmal je JVM, weil das Laden Zeit kostet. */
+    /** Once per JVM, because loading takes time. */
     static final Ubl2CiiBridge BRIDGE = new Ubl2CiiBridge(Path.of(System.getProperty("ubl2cii.dir")));
 
     private TestSupport() {
@@ -43,7 +43,7 @@ final class TestSupport {
         }
     }
 
-    /** Text des ersten Treffers, unabhängig von Namensräumen: a/b/c wird zu //a/b/c. */
+    /** Text of the first match, regardless of namespaces: a/b/c becomes //a/b/c. */
     static String value(Document document, String path) throws Exception {
         StringBuilder xpath = new StringBuilder("//");
         for (String step : path.split("/")) {

@@ -8,7 +8,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
-/** Nachrichten zwischen Server und Arbeitsprozess, jeweils Länge und Inhalt. */
+/** Messages between server and worker process, each consisting of length and content. */
 final class Protocol {
 
     static final byte READY = 1;
@@ -31,11 +31,11 @@ final class Protocol {
     static byte[] readBlock(DataInputStream in) throws IOException {
         int length = in.readInt();
         if (length < 0 || length > MAX_BLOCK) {
-            throw new IOException("Ungültige Länge: " + length);
+            throw new IOException("Invalid length: " + length);
         }
         byte[] data = in.readNBytes(length);
         if (data.length != length) {
-            throw new IOException("Nachricht ist unvollständig");
+            throw new IOException("Message is incomplete");
         }
         return data;
     }
@@ -48,19 +48,21 @@ final class Protocol {
         out.flush();
     }
 
-    static void writeRejected(DataOutputStream out, String message) throws IOException {
+    static void writeRejected(DataOutputStream out, String userMessage, String logMessage) throws IOException {
         out.writeByte(REJECTED);
-        writeBlock(out, message.getBytes(StandardCharsets.UTF_8));
+        writeBlock(out, userMessage.getBytes(StandardCharsets.UTF_8));
+        writeBlock(out, logMessage.getBytes(StandardCharsets.UTF_8));
         out.flush();
     }
 
     static Converter.Converted readResult(DataInputStream in) throws IOException, InvoiceException {
         byte kind = in.readByte();
         if (kind == REJECTED) {
-            throw new InvoiceException(new String(readBlock(in), StandardCharsets.UTF_8));
+            String userMessage = new String(readBlock(in), StandardCharsets.UTF_8);
+            throw new InvoiceException(userMessage, new String(readBlock(in), StandardCharsets.UTF_8));
         }
         if (kind != CONVERTED) {
-            throw new IOException("Unbekannte Nachricht: " + kind);
+            throw new IOException("Unknown message: " + kind);
         }
         Details details = JSON.readValue(readBlock(in), Details.class);
         return new Converter.Converted(readBlock(in), details.invoice(), details.convertedFrom(), details.messages());

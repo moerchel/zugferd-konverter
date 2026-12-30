@@ -92,7 +92,7 @@ class ConversionServiceTest {
     void rejectsOtherFiles(String content, String message) throws Exception {
         InvoiceException e = assertThrows(InvoiceException.class,
                 () -> service.convert("x.xml", content.getBytes(StandardCharsets.UTF_8)));
-        assertTrue(e.getMessage().contains(message), e.getMessage());
+        assertTrue(e.userMessage().contains(message), e.userMessage());
         assertOutputEmpty();
     }
 
@@ -100,7 +100,8 @@ class ConversionServiceTest {
     void rejectsDeepNesting() throws Exception {
         String deep = "<a>".repeat(5000) + "</a>".repeat(5000);
         InvoiceException e = assertThrows(InvoiceException.class, () -> service.convert("x.xml", deep.getBytes(StandardCharsets.UTF_8)));
-        assertTrue(e.getMessage().contains("verschachtelt"), e.getMessage());
+        assertEquals("Die Datei ist zu tief verschachtelt.", e.userMessage());
+        assertEquals("The file is nested too deeply.", e.getMessage(), "the log is always English");
         assertOutputEmpty();
     }
 

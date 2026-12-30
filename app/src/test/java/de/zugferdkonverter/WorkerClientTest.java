@@ -38,14 +38,16 @@ class WorkerClientTest {
         assertEquals("Inhalt ü", new String(result.pdf(), StandardCharsets.UTF_8));
         assertEquals("Müller", result.invoice().seller());
         assertEquals(List.of(new ValidationMessage(true, "ä")), result.messages());
-        assertEquals("Größe ungültig", failure("ablehnen").getMessage());
+        InvoiceException rejected = failure("ablehnen");
+        assertEquals("Größe ungültig", rejected.userMessage());
+        assertEquals("Invalid size", rejected.getMessage());
     }
 
     @ParameterizedTest
     @CsvSource({"hängen, zu lange", "abstürzen, abgebrochen", "speicher, zu viel Speicher"})
     void recoversFromBrokenWorker(String input, String message) throws Exception {
         InvoiceException e = failure(input);
-        assertTrue(e.getMessage().contains(message), e.getMessage());
+        assertTrue(e.userMessage().contains(message), e.userMessage());
         assertFalse(e instanceof TemporaryException, "liegt an der Rechnung");
         assertEquals("ok", new String(client.convert(bytes("ok")).pdf(), StandardCharsets.UTF_8));
     }

@@ -1,5 +1,5 @@
 package de.zugferdkonverter;
 
-/** Meldung der Prüfung: Fehler oder Hinweis. */
+/** Validation message: error or note. */
 public record ValidationMessage(boolean error, String text) {
 }

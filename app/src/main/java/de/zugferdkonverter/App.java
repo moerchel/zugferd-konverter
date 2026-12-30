@@ -21,7 +21,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
-/** Startet Webseite, Schnittstelle und Eingangsordner. */
+/** Starts the web page, the API and the input folder. */
 public final class App {
 
     private static final Logger LOG = LoggerFactory.getLogger(App.class);
@@ -37,7 +37,7 @@ public final class App {
             config = Config.fromEnvironment(System.getenv());
             Tenant.prepareFolders(config);
         } catch (IllegalArgumentException e) {
-            LOG.error("Start nicht möglich: {}", e.getMessage());
+            LOG.error("Cannot start: {}", e.getMessage());
             System.exit(1);
             return;
         }
@@ -54,9 +54,9 @@ public final class App {
                 watchers.add(watcher);
             }
         }
-        LOG.info("Bereit auf Port {}. Ausgabeordner: {}. Eingangsordner: {}. Firmen: {}", config.port(), config.outputDir(),
-                watchers.isEmpty() ? "nicht eingebunden" : config.inputDir(),
-                config.tenants().isEmpty() ? "keine Aufteilung" : String.join(", ", config.tenants()));
+        LOG.info("Ready on port {}. Output folder: {}. Input folder: {}. Companies: {}", config.port(), config.outputDir(),
+                watchers.isEmpty() ? "not mounted" : config.inputDir(),
+                config.tenants().isEmpty() ? "no separation" : String.join(", ", config.tenants()));
 
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             server.stop();
@@ -83,7 +83,7 @@ public final class App {
             if (selection != null) {
                 javalin.routes.get("/", ctx -> ctx.html(selection));
             }
-            // Feste Adressen statt {firma}: Ein Platzhalter würde auch style.css und app.js abfangen
+            // Fixed paths instead of {tenant}: a placeholder would also catch style.css and app.js
             pages.forEach((tenant, page) -> {
                 String path = tenant.path();
                 javalin.routes.get(path + "/", ctx -> page(ctx, tenant, page));
@@ -112,7 +112,7 @@ public final class App {
         if (ctx.path().endsWith("/")) {
             ctx.html(page);
         } else {
-            // Ohne Schrägstrich am Ende gingen die relativen Adressen der Seite an der Firma vorbei
+            // Without the trailing slash, the relative addresses on the page would miss the tenant
             ctx.redirect(tenant.link() + "/");
         }
     }
@@ -124,8 +124,8 @@ public final class App {
     }
 
     /**
-     * Erwartet das XML als Body und den Dateinamen URL-kodiert im Header X-Filename. Der eigene
-     * Header ist Absicht: Fremde Webseiten können ihn ohne Freigabe (CORS) nicht mitsenden.
+     * Expects the XML as the body and the URL-encoded file name in the X-Filename header. The custom
+     * header is intentional: other websites cannot send it without permission (CORS).
      */
     private static void convert(Context ctx, Uploads uploads, ConversionService service) throws IOException {
         String header = ctx.header("X-Filename");
@@ -143,11 +143,11 @@ public final class App {
         try (Uploads.Slot slot = uploads.acquire()) {
             ctx.json(service.convert(fileName, slot.read(ctx.req().getInputStream())));
         } catch (Uploads.TooLargeException e) {
-            error(ctx, HttpStatus.CONTENT_TOO_LARGE, e.getMessage());
+            error(ctx, HttpStatus.CONTENT_TOO_LARGE, e.userMessage());
         } catch (TemporaryException e) {
-            error(ctx, HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+            error(ctx, HttpStatus.SERVICE_UNAVAILABLE, e.userMessage());
         } catch (InvoiceException e) {
-            error(ctx, HttpStatus.UNPROCESSABLE_CONTENT, e.getMessage());
+            error(ctx, HttpStatus.UNPROCESSABLE_CONTENT, e.userMessage());
         }
     }
 

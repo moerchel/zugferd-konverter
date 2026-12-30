@@ -7,9 +7,10 @@ Webdienst in Java 21, der XML-Rechnungen in ZUGFeRD-PDFs umwandelt. Läuft als D
 - Nichts committen oder pushen ohne Freigabe.
 - **Keine echten Rechnungen ins Repo**, auch nicht als Testdaten. Testdateien nur aus Mustang, KoSIT-Testsuite oder en16931-ubl2cii. Lokale Laufzeitdaten gehören nach `data/` (ignoriert).
 - Keine Rechnungsinhalte protokollieren, nur Dateiname und Status.
-- Doku, Kommentare und Protokoll auf Deutsch, Bezeichner im Code auf Englisch. Ausnahme: `README.md`.
+- **Kommentare in Code und Konfigurationsdateien immer auf Englisch**, ebenso Bezeichner, Commit-Nachrichten, das Protokoll des Containers und die Ausgaben von `smoke-test.sh`. Vor jedem Push prüfen.
+- Doku auf Deutsch. Ausnahme: `README.md`.
 - `README.md` (Englisch, Startseite auf GitHub) und `README.de.md` (Deutsch) immer zusammen ändern. Dasselbe gilt für ihre Screenshots in `docs/`.
-- Texte für Benutzer immer auf Deutsch und Englisch: im Enum `Text`, nur im Browser erzeugte in `TEXTS` in `app.js`.
+- Texte für Benutzer immer auf Deutsch und Englisch: im Enum `Text`, nur im Browser erzeugte in `TEXTS` in `app.js`, Prüfregeln in `rules_de.properties` und `rules_en.properties`.
 - **Keine echten Firmennamen ins Repo.** Firmen kommen nur über die Umgebungsvariable `TENANTS`. In Doku, Tests und Bildern `firma-a` und `firma-b` verwenden.
 - Dieses Projekt liegt ausnahmsweise auf GitHub, nicht auf dem eigenen Gitea. Das Repo ist öffentlich: keine Adressen, Domains oder Pfade der eigenen Installation eintragen.
 
@@ -49,6 +50,9 @@ Zwei Prozesse:
 - **Umwandlung nie im Server-Prozess ausführen:** 5 MB XML reichen, um Mustang minutenlang zu beschäftigen oder den Speicher zu füllen. Threads lassen sich nicht abbrechen.
 - Im `Worker` gehört die Standardausgabe dem Protokoll. Nichts dorthin schreiben.
 - `ZUGFeRDVisualizer` ist nicht threadsicher und meldet Fehler nur im Protokoll. Darum läuft immer nur eine Umwandlung, und das Ergebnis wird geprüft.
+- Fehler tragen zwei Texte: `getMessage()` ist immer englisch und fürs Protokoll, `userMessage()` in der eingestellten Sprache für Webseite und `.txt`. Nicht vertauschen.
+- Mustang liefert die Prüfregeln in fester Sprache (EN 16931 englisch, XRechnung deutsch). `RuleTexts` übersetzt sie anhand der Regel-ID. Schlägt `RuleTextsTest` nach einem Mustang-Update fehl, sind neue Regeln zu übersetzen.
+- Meldungen des XML-Parsers können Rechnungsinhalte enthalten. Ins Protokoll gehört nur ihr Code (`RuleTexts.errorCode`).
 - `InvoiceException` heißt: Die Rechnung ist schuld, Datei nach `fehler`. `TemporaryException` heißt: Störung, Datei bleibt liegen.
 - PDFs erst fertig schreiben, dann umbenennen. Andere Programme überwachen den Ausgabeordner oft.
 - Mustang lässt beim Anheben von ZUGFeRD 1.0 unerlaubte Angaben stehen, `removeZugferd1Leftovers` entfernt sie. EXTENDED bleibt trotzdem oft ungültig.

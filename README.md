@@ -142,8 +142,11 @@ also end up in Paperless this way.
 
 `APP_LANGUAGE=en` switches the web page, error messages and the labels in the PDFs to English, as well as the
 names: `_ReadingCopy.pdf` instead of `_Lesekopie.pdf`, `processed` and `failed` instead of `verarbeitet` and
-`fehler`. Existing files and folders stay as they are. The container log is always in German, and the messages of
-the validation rules appear in the language in which they are published.
+`fehler`. Existing files and folders stay as they are. The container log is always in English.
+
+The messages of the validation also appear in the configured language, with the ID of the rule in front, for example
+`[BR-CO-15]`. The translations are not official. Messages without a translation are shown in their original wording,
+for example the additional rules for invoices within France.
 
 ## API
 
@@ -170,8 +173,6 @@ $env:OUTPUT_DIR="data/output"; $env:INPUT_DIR="data/input"; $env:UBL2CII_DIR="ub
 
 On every push to `main`, every `v*` tag and once a week, GitHub Actions tests the code, starts the container as a
 trial and publishes the image for amd64 and arm64 on `ghcr.io`.
-
-Code comments and the container log are in German.
 
 ## Security
 

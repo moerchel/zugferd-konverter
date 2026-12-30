@@ -79,14 +79,14 @@ class OutputStoreTest {
         OutputStore store = new OutputStore(output, 10);
         String small = store.save("klein.xml", new byte[6]).id();
         String large = store.save("gross.xml", new byte[11]).id();
-        // Beide passen nicht in den Speicher, kommen also aus dem Ordner
+        // Both do not fit into memory, so they come from the folder
         assertEquals(6, content(store, small).length);
         assertEquals(11, content(store, large).length);
         Files.delete(output.resolve("klein_Lesekopie.pdf"));
         Files.delete(output.resolve("gross_Lesekopie.pdf"));
         assertTrue(store.find(small).isEmpty());
         assertTrue(store.find(large).isEmpty());
-        // Der Platz ist wieder frei
+        // The slot is free again
         String next = store.save("neu.xml", new byte[10]).id();
         Files.delete(output.resolve("neu_Lesekopie.pdf"));
         assertEquals(10, content(store, next).length);

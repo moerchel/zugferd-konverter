@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Startet das Image mit docker-compose.yml und prüft Webseite, Umwandlung und Eingangsordner,
-# danach noch einmal mit zwei Firmen und auf Englisch.
+# Starts the image with docker-compose.yml and checks web page, conversion and input folder,
+# then once more with two companies and in English.
 set -euo pipefail
 
 image=$1
@@ -29,7 +29,7 @@ wait_for() {
     [ -f "$1" ] && return
     sleep 1
   done
-  echo "Fehlt: $1"
+  echo "Missing: $1"
   return 1
 }
 
@@ -39,14 +39,14 @@ page=$(curl -fsS "$url/")
 grep -q 'ZUGFeRD-Konverter' <<<"$page"
 
 for name in xrechnung-ubl-lastschrift xrechnung-cii facturx-en16931; do
-  echo "Webseite: $name"
-  # B%C3%BCro = Büro: prüft zugleich Umlaute in Dateinamen
+  echo "Web page: $name"
+  # B%C3%BCro = Büro: also checks umlauts in file names
   answer=$(curl -fsS -H "X-Filename: B%C3%BCro-$name.xml" --data-binary "@$samples/$name.xml" "$url/api/convert")
   grep -q '"valid":true' <<<"$answer"
   [ "$(head -c 5 "$work/output/Büro-${name}_Lesekopie.pdf")" = '%PDF-' ]
 done
 
-echo "Übergroße Rechnung wird abgebrochen, danach geht es normal weiter"
+echo "Oversized invoice is aborted, then everything continues normally"
 python3 - "$samples/facturx-en16931.xml" "$work/riesig.xml" <<'PY'
 import sys
 xml = open(sys.argv[1], encoding="utf-8").read()
@@ -57,12 +57,12 @@ status=$(curl -sS -o /dev/null -w '%{http_code}' -H 'X-Filename: riesig.xml' --d
 answer=$(curl -fsS -H 'X-Filename: danach.xml' --data-binary "@$samples/xrechnung-cii.xml" "$url/api/convert")
 grep -q '"valid":true' <<<"$answer"
 
-echo "Eingangsordner"
+echo "Input folder"
 cp "$samples/xrechnung-ubl.xml" "$work/input/"
 wait_for "$work/input/verarbeitet/xrechnung-ubl.xml"
 test -s "$work/output/xrechnung-ubl_Lesekopie.pdf"
 
-echo "Zwei Firmen, Englisch"
+echo "Two companies, English"
 mkdir "$work/output/firma-a" "$work/output/firma-b"
 export TENANTS=firma-a,firma-b APP_LANGUAGE=en
 start
@@ -74,7 +74,7 @@ status=$(curl -sS -o /dev/null -w '%{http_code}' -H 'X-Filename: a.xml' --data-b
 [ "$status" = 404 ]
 answer=$(curl -fsS -H 'X-Filename: a.xml' --data-binary "@$samples/xrechnung-cii.xml" "$url/firma-a/api/convert")
 grep -q '"valid":true' <<<"$answer"
-# Paperless holt die Datei sofort ab, die Vorschau muss trotzdem gehen
+# Paperless picks up the file immediately, the preview has to work anyway
 rm "$work/output/firma-a/a_ReadingCopy.pdf"
 id=$(sed -E 's/.*"id":"([^"]+)".*/\1/' <<<"$answer")
 curl -fsS -o "$work/vorschau.pdf" "$url/firma-a/api/documents/$id/pdf"
@@ -83,4 +83,4 @@ cp "$samples/xrechnung-ubl.xml" "$work/input/firma-b/"
 wait_for "$work/input/firma-b/processed/xrechnung-ubl.xml"
 test -s "$work/output/firma-b/xrechnung-ubl_ReadingCopy.pdf"
 [ -z "$(ls "$work/output/firma-a")" ]
-echo "Alles in Ordnung"
+echo "All checks passed"

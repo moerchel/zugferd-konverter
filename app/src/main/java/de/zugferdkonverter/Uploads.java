@@ -7,7 +7,7 @@ import java.time.Duration;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 
-/** Begrenzt, wie viele Uploads gleichzeitig Speicher belegen und wie lange einer dauern darf. */
+/** Limits how many uploads use memory at the same time and how long one may take. */
 final class Uploads {
 
     private static final int MAX_PARALLEL = 4;
@@ -19,7 +19,7 @@ final class Uploads {
 
     Uploads(int maxBytes) {
         this.maxBytes = maxBytes;
-        // Beim Einlesen liegen die Daten kurzzeitig doppelt im Speicher, dazu kommt Reserve
+        // While being read, the data is briefly held in memory twice, plus some reserve
         long fitting = Runtime.getRuntime().maxMemory() / (3L * maxBytes);
         this.slots = new Semaphore((int) Math.clamp(fitting, 1, MAX_PARALLEL), true);
     }
@@ -28,11 +28,11 @@ final class Uploads {
         private static final long serialVersionUID = 1L;
 
         TooLargeException(int maxBytes) {
-            super(Text.UPLOAD_TOO_LARGE.get(maxBytes / (1024 * 1024)));
+            super(Text.UPLOAD_TOO_LARGE, maxBytes / (1024 * 1024));
         }
     }
 
-    /** Wartet kurz auf einen freien Platz, damit eine Lastspitze nicht alle Threads des Servers bindet. */
+    /** Waits briefly for a free slot, so that a load peak does not tie up all server threads. */
     Slot acquire() throws TemporaryException {
         try {
             if (slots.tryAcquire(WAIT.toSeconds(), TimeUnit.SECONDS)) {
@@ -41,7 +41,7 @@ final class Uploads {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-        throw new TemporaryException(Text.UPLOAD_BUSY.get(), null);
+        throw new TemporaryException(null, Text.UPLOAD_BUSY);
     }
 
     final class Slot implements AutoCloseable {
@@ -58,12 +58,12 @@ final class Uploads {
                     throw new TooLargeException(maxBytes);
                 }
                 if (System.nanoTime() - deadline > 0) {
-                    throw new InvoiceException(Text.UPLOAD_TOO_SLOW.get());
+                    throw new InvoiceException(Text.UPLOAD_TOO_SLOW);
                 }
                 data.write(buffer, 0, count);
             }
             if (data.size() == 0) {
-                throw new InvoiceException(Text.UPLOAD_EMPTY.get());
+                throw new InvoiceException(Text.UPLOAD_EMPTY);
             }
             return data.toByteArray();
         }

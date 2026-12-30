@@ -1,6 +1,6 @@
-# Stack für Portainer: Inhalt in "Stacks > Add stack > Web editor" einfügen.
-# Die Werte in ${...} lassen sich dort unter "Environment variables" setzen,
-# ohne Angabe gilt der Wert hinter ":-".
+# Stack for Portainer: paste the contents into "Stacks > Add stack > Web editor".
+# The values in ${...} can be set there under "Environment variables",
+# otherwise the value after ":-" applies.
 
 services:
   zugferd-konverter:
@@ -8,30 +8,30 @@ services:
     container_name: zugferd-konverter
     restart: unless-stopped
 
-    # Besitzer der erzeugten Dateien. Dieser Benutzer braucht Schreibrechte auf beiden Ordnern.
+    # Owner of the created files. This user needs write permission on both folders.
     user: "${PUID:-1000}:${PGID:-1000}"
 
     ports:
       - "${HOST_PORT:-8080}:8080"
 
     volumes:
-      # Hier landen die PDFs.
+      # The PDFs end up here.
       - ${OUTPUT_PATH:-/opt/zugferd-konverter/output}:/data/output
-      # XML-Dateien hier hineinlegen, sie werden automatisch umgewandelt.
-      # Ohne Eingangsordner diese Zeile entfernen.
+      # Put XML files in here, they are converted automatically.
+      # Remove this line if you do not need an input folder.
       - ${INPUT_PATH:-/opt/zugferd-konverter/input}:/data/input
 
     environment:
       TZ: ${TZ:-Europe/Berlin}
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-20}
       TIMEOUT_SECONDS: ${TIMEOUT_SECONDS:-120}
-      # de oder en: Webseite, Meldungen, PDF und Dateinamen
+      # de or en: web page, messages, PDF and file names
       APP_LANGUAGE: ${APP_LANGUAGE:-de}
-      # Mehrere Firmen mit eigenem Link und eigenen Unterordnern, zum Beispiel: firma-a,firma-b
-      # Leer: eine gemeinsame Seite. Die Unterordner im Ausgabeordner vorher anlegen.
+      # Several companies with their own link and subfolders, for example: firma-a,firma-b
+      # Empty: one shared page. Create the subfolders in the output folder beforehand.
       TENANTS: ${TENANTS:-}
 
-    # Der Container braucht nur die beiden Ordner und einen flüchtigen Arbeitsbereich.
+    # The container only needs the two folders and a temporary work area.
     read_only: true
     tmpfs:
       - /tmp:size=256m,mode=1777,noexec,nosuid,nodev

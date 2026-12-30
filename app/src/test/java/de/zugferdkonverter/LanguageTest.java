@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Englische Ausgabe. Deutsch prüfen alle anderen Tests. */
+/** English output. All other tests check German. */
 class LanguageTest {
 
     @TempDir
@@ -54,7 +54,7 @@ class LanguageTest {
         List<Tenant> tenants = Tenant.create(config, xml -> null);
         for (String page : List.of(Page.converter(tenants.getFirst()), Page.selection(tenants))) {
             assertTrue(page.contains("<html lang=\"en\">") && page.contains("ZUGFeRD Converter"), page);
-            // Außer dem Namen des Autors darf nichts Deutsches übrig sein
+            // Nothing German may be left except the author's name
             assertFalse(Pattern.compile("[äöüß]").matcher(page.replace("Mörchel", "")).find() || page.contains("{{"), page);
         }
     }

@@ -25,21 +25,21 @@ import java.util.concurrent.locks.ReentrantLock;
 import java.util.stream.Stream;
 
 /**
- * Führt Umwandlungen in einem eigenen Prozess aus und startet ihn neu, wenn er hängt oder abstürzt.
+ * Runs conversions in a separate process and restarts it if it hangs or crashes.
  * <p>
- * Schon eine wenige MB große XML-Datei kann Mustang minutenlang beschäftigen oder den Speicher
- * füllen. Ein Thread lässt sich dabei nicht zuverlässig abbrechen, ein Prozess schon.
+ * Even an XML file of a few MB can keep Mustang busy for minutes or fill up the memory.
+ * A thread cannot be aborted reliably in that case, a process can.
  */
 final class WorkerClient implements Converter, AutoCloseable {
 
     private static final Logger LOG = LoggerFactory.getLogger(WorkerClient.class);
     private static final Duration START_TIMEOUT = Duration.ofMinutes(3);
-    /** Mehr bekommt der Arbeitsprozess von der Umgebung nicht zu sehen. */
+    /** This is all the worker process gets to see of the environment. */
     private static final Set<String> PASSED_ENVIRONMENT = Set.of("LANG", "LC_ALL", "TZ", "PATH", "SystemRoot");
 
     private final List<String> command;
     private final Duration timeout;
-    /** Fair, damit Webseite und Eingangsordner abwechselnd drankommen. */
+    /** Fair, so that web page and input folder take turns. */
     private final ReentrantLock lock = new ReentrantLock(true);
     private final ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor(runnable -> {
         Thread thread = new Thread(runnable, "zeitgrenze");
@@ -57,7 +57,7 @@ final class WorkerClient implements Converter, AutoCloseable {
         T run() throws IOException, InvoiceException;
     }
 
-    /** @param command Java-Optionen, Klasse und Argumente des Arbeitsprozesses */
+    /** @param command Java options, class and arguments of the worker process */
     WorkerClient(List<String> command, Duration timeout) {
         this.command = List.copyOf(command);
         this.timeout = timeout;
@@ -65,7 +65,7 @@ final class WorkerClient implements Converter, AutoCloseable {
         try {
             restart();
         } catch (IOException e) {
-            LOG.error("Arbeitsprozess lässt sich nicht starten", e);
+            LOG.error("Worker process cannot be started", e);
         } finally {
             lock.unlock();
         }
@@ -89,15 +89,15 @@ final class WorkerClient implements Converter, AutoCloseable {
             });
         } catch (IOException e) {
             if (closed) {
-                throw new TemporaryException(Text.WORKER_STOPPING.get(), e);
+                throw new TemporaryException(e, Text.WORKER_STOPPING);
             }
             restartQuietly();
             if (e instanceof TimeoutException) {
-                LOG.warn("Umwandlung nach {} s abgebrochen", timeout.toSeconds());
-                throw new InvoiceException(Text.WORKER_TIMEOUT.get(), e);
+                LOG.warn("Conversion aborted after {} s", timeout.toSeconds());
+                throw new InvoiceException(e, Text.WORKER_TIMEOUT);
             }
-            LOG.warn("Arbeitsprozess ist abgebrochen: {}", e.toString());
-            throw new InvoiceException(Text.WORKER_CRASHED.get(), e);
+            LOG.warn("Worker process terminated unexpectedly: {}", e.toString());
+            throw new InvoiceException(e, Text.WORKER_CRASHED);
         } finally {
             lock.unlock();
         }
@@ -108,12 +108,12 @@ final class WorkerClient implements Converter, AutoCloseable {
             if (running == null || !running.process().isAlive()) {
                 restart();
             }
-            // Nach dem Start meldet sich der Prozess genau einmal bereit
+            // After starting, the process reports ready exactly once
             Running worker = running;
             if (!ready) {
                 within(START_TIMEOUT, worker, () -> {
                     if (worker.in().readByte() != Protocol.READY) {
-                        throw new IOException("Unerwartete Startmeldung");
+                        throw new IOException("Unexpected start message");
                     }
                     return null;
                 });
@@ -121,7 +121,7 @@ final class WorkerClient implements Converter, AutoCloseable {
             }
         } catch (IOException | InvoiceException e) {
             stop();
-            throw new TemporaryException(Text.WORKER_UNAVAILABLE.get(), e);
+            throw new TemporaryException(e, Text.WORKER_UNAVAILABLE);
         }
     }
 
@@ -140,7 +140,7 @@ final class WorkerClient implements Converter, AutoCloseable {
             throw e;
         } finally {
             if (!kill.cancel(false)) {
-                // Zeitgrenze griff im letzten Moment: Prozess nicht weiterverwenden
+                // The time limit struck at the last moment: do not reuse the process
                 stop();
             }
         }
@@ -150,7 +150,7 @@ final class WorkerClient implements Converter, AutoCloseable {
         private static final long serialVersionUID = 1L;
 
         TimeoutException(Throwable cause) {
-            super("Zeitgrenze überschritten", cause);
+            super("Time limit exceeded", cause);
         }
     }
 
@@ -158,20 +158,22 @@ final class WorkerClient implements Converter, AutoCloseable {
         try {
             restart();
         } catch (IOException e) {
-            LOG.error("Arbeitsprozess lässt sich nicht starten", e);
+            LOG.error("Worker process cannot be started", e);
         }
     }
 
-    /** Startet nur. Auf die Bereitschaft wartet erst die nächste Umwandlung. */
+    /** Only starts it. The next conversion is what waits until it is ready. */
     private void restart() throws IOException {
         stop();
         if (closed) {
-            throw new IOException("Der Konverter wird beendet");
+            throw new IOException("The converter is shutting down");
         }
         Path temporary = Files.createTempDirectory("zugferd-worker-");
         try {
             List<String> line = new ArrayList<>(List.of(
                     Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                    // RuleTexts expects the messages of the Java XML parser in English
+                    "-Duser.language=en",
                     "-XX:+UseSerialGC", "-XX:+ExitOnOutOfMemoryError", "-XX:-UsePerfData",
                     "-Djava.awt.headless=true", "-Dstderr.encoding=UTF-8",
                     "-Djava.io.tmpdir=" + temporary, "-Duser.home=" + temporary,
@@ -203,7 +205,7 @@ final class WorkerClient implements Converter, AutoCloseable {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-        // Reste einer abgebrochenen Umwandlung können Rechnungsdaten enthalten
+        // Leftovers of an aborted conversion may contain invoice data
         deleteRecursively(worker.temporary());
     }
 
@@ -213,7 +215,7 @@ final class WorkerClient implements Converter, AutoCloseable {
                 Files.deleteIfExists(file);
             }
         } catch (IOException e) {
-            LOG.warn("Temporärer Ordner lässt sich nicht löschen: {}", directory);
+            LOG.warn("Temporary folder cannot be deleted: {}", directory);
         }
     }
 
@@ -222,7 +224,7 @@ final class WorkerClient implements Converter, AutoCloseable {
         closed = true;
         Running worker = running;
         if (worker != null) {
-            // Beendet auch eine laufende Umwandlung, die sonst die Sperre hält
+            // Also ends a running conversion, which would otherwise hold the lock
             worker.process().destroyForcibly();
         }
         lock.lock();

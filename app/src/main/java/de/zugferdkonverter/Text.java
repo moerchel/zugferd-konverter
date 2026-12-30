@@ -1,19 +1,20 @@
 package de.zugferdkonverter;
 
 /**
- * Alle Texte, die Benutzer zu sehen bekommen, auf Deutsch und Englisch. Die Texte aus app.js stehen dort.
+ * All texts shown to users, in German and English. The texts of app.js are kept there, those of the
+ * validation rules in {@link RuleTexts}.
  * <p>
- * Als Enum, damit eine fehlende Übersetzung schon beim Bauen auffällt.
+ * An enum, so that a missing translation is already noticed at build time.
  */
 enum Text {
 
-    // Datei- und Ordnernamen
+    // File and folder names
     FILE_SUFFIX("_Lesekopie", "_ReadingCopy"),
     FILE_FALLBACK("Rechnung", "Invoice"),
     FOLDER_DONE("verarbeitet", "processed"),
     FOLDER_FAILED("fehler", "failed"),
 
-    // Schnittstelle
+    // API
     OUTPUT_NOT_WRITABLE("Ausgabeordner nicht beschreibbar", "Output folder is not writable"),
     HEADER_MISSING("Der Header X-Filename fehlt.", "The X-Filename header is missing."),
     HEADER_INVALID("Der Header X-Filename ist nicht gültig kodiert.", "The X-Filename header is not encoded correctly."),
@@ -24,13 +25,13 @@ enum Text {
     UPLOAD_TOO_SLOW("Das Hochladen dauerte zu lange.", "The upload took too long."),
     UPLOAD_EMPTY("Die Datei ist leer.", "The file is empty."),
 
-    // Ablage und Eingangsordner
+    // Storage and input folder
     STORE_FAILED("Das PDF konnte nicht im Ausgabeordner gespeichert werden. Bitte Schreibrechte und Speicherplatz prüfen.",
             "The PDF could not be saved to the output folder. Please check write permissions and disk space."),
     FILE_UNREADABLE("Die Datei ist nicht lesbar.", "The file cannot be read."),
     FILE_TOO_LARGE("Die Datei ist zu groß.", "The file is too large."),
 
-    // Umwandlung
+    // Conversion
     XML_UNREADABLE("Die Datei ist kein lesbares XML.", "The file is not readable XML."),
     XML_DOCTYPE("Die Datei enthält eine DOCTYPE-Angabe. Das ist aus Sicherheitsgründen nicht erlaubt.",
             "The file contains a DOCTYPE declaration, which is not allowed for security reasons."),
@@ -46,10 +47,12 @@ enum Text {
             "The ZUGFeRD 1.0 invoice cannot be upgraded to ZUGFeRD 2."),
     UBL_FAILED("Die UBL-Rechnung lässt sich nicht nach CII umwandeln.", "The UBL invoice cannot be converted to CII."),
     UBL_FAILED_REASON("Die UBL-Rechnung lässt sich nicht nach CII umwandeln: %s", "The UBL invoice cannot be converted to CII: %s"),
+    ORIGINAL_RULE("Regel nicht erfüllt. Originaltext: %s", "Rule not met. Original text: %s"),
+    ORIGINAL_MESSAGE("Meldung im Original: %s", "Original message: %s"),
     CHECK_MORE_ERRORS("Die Prüfung meldet weitere Fehler.", "The validation reports further errors."),
     CHECK_NOT_PDFA("Das PDF erfüllt den Standard PDF/A-3 nicht.", "The PDF does not comply with the PDF/A-3 standard."),
 
-    // Arbeitsprozess
+    // Worker process
     WORKER_STOPPING("Der Konverter wird gerade beendet.", "The converter is shutting down."),
     WORKER_TIMEOUT("Die Umwandlung dauerte zu lange und wurde abgebrochen. Vermutlich ist die Rechnung zu umfangreich.",
             "The conversion took too long and was cancelled. The invoice is probably too extensive."),
@@ -58,7 +61,7 @@ enum Text {
     WORKER_UNAVAILABLE("Der Konverter ist gerade nicht verfügbar. Bitte später erneut versuchen.",
             "The converter is currently unavailable. Please try again later."),
 
-    // Webseite, verwendet in resources/pages
+    // Web page, used in resources/pages
     TITLE("ZUGFeRD-Konverter", "ZUGFeRD Converter"),
     AUTHOR("Autor: Philipp Mörchel · Mit Hilfe von KI erstellt", "Author: Philipp Mörchel · Created with the help of AI"),
     SOURCE_CODE("Quellcode auf GitHub", "Source code on GitHub"),
@@ -89,9 +92,17 @@ enum Text {
         this.english = english;
     }
 
-    /** Text in der eingestellten Sprache. Platzhalter %s werden der Reihe nach ersetzt. */
+    /** Text in the configured language. Placeholders %s are replaced in order. */
     String get(Object... values) {
-        String text = Language.current() == Language.EN ? english : german;
+        return fill(Language.current() == Language.EN ? english : german, values);
+    }
+
+    /** English text for the log, regardless of the configured language. */
+    String english(Object... values) {
+        return fill(english, values);
+    }
+
+    private static String fill(String text, Object... values) {
         return values.length == 0 ? text : text.formatted(values);
     }
 }
